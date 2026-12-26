@@ -91,21 +91,18 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
     const [editedName, setEditedName] = useState('');
     const [editedSerial, setEditedSerial] = useState('');
 
-    const [sortBy, setSortBy] = useState<'name' | 'serial' | null>('serial');
-    const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-
     const yearOptions = useMemo(() => {
         if (years && years.length > 0) return years;
         return Array.from({ length: 11 }, (_, i) => currentYear - 5 + i);
     }, [years, currentYear]);
 
-    const debouncedSearchTerm = useDebounce(searchTerm, 500);
+    const debouncedSearchTerm = useDebounce(searchTerm, 250);
 
     const fetchData = useCallback(async () => {
         setIsLoading(true);
         setError(null);
         try {
-            const fetchedFamilies = await api.searchAllFamilies(debouncedSearchTerm);
+            const fetchedFamilies = await api.searchAllFamilies('', selectedReportYear);
             setFamilies(fetchedFamilies);
         } catch (e: unknown) {
             setError('Failed to fetch families. You may not have the required permissions.');
@@ -113,49 +110,20 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
         } finally {
             setIsLoading(false);
         }
-    }, [debouncedSearchTerm]);
+    }, [selectedReportYear]);
 
     useEffect(() => {
         fetchData();
     }, [fetchData]);
 
-    const handleSort = (criteria: 'name' | 'serial') => {
-        if (sortBy === criteria) {
-            setSortOrder(prev => (prev === 'asc' ? 'desc' : 'asc'));
-        } else {
-            setSortBy(criteria);
-            setSortOrder('asc');
-        }
-    };
-
     const sortedFamilies = useMemo(() => {
-        const currentFamilies = [...families];
-
-        if (sortBy === 'name') {
-            currentFamilies.sort((a, b) => {
-                const nameA = a.name.toLowerCase();
-                const nameB = b.name.toLowerCase();
-                if (nameA < nameB) return sortOrder === 'asc' ? -1 : 1;
-                if (nameA > nameB) return sortOrder === 'asc' ? 1 : -1;
-                return 0;
-            });
-        } else if (sortBy === 'serial') {
-            currentFamilies.sort((a, b) => {
-                const serialA = a.ipSerialNo ?? Infinity;
-                const serialB = b.ipSerialNo ?? Infinity;
-
-                if (serialA !== serialB) {
-                    return sortOrder === 'asc' ? serialA - serialB : serialB - serialA;
-                }
-                const nameA = a.name.toLowerCase();
-                const nameB = b.name.toLowerCase();
-                if (nameA < nameB) return sortOrder === 'asc' ? -1 : 1;
-                if (nameA > nameB) return sortOrder === 'asc' ? 1 : -1;
-                return 0;
-            });
-        }
-        return currentFamilies;
-    }, [families, sortBy, sortOrder]);
+        const filterTerm = debouncedSearchTerm.trim().toLowerCase();
+        if (!filterTerm) return families;
+        return families.filter(family =>
+            family.name.toLowerCase().includes(filterTerm) ||
+            family.ipSerialNo?.toString().includes(filterTerm)
+        );
+    }, [families, debouncedSearchTerm]);
 
     const handleViewFamilyReport = (familyId: string, familyName: string) => {
         onViewFamilyReport({ id: familyId, name: familyName }, selectedReportYear);
@@ -268,26 +236,7 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                 <SearchBar searchTerm={searchTerm} onSearchTermChange={setSearchTerm} />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div className="flex flex-wrap gap-2">
-                    <button
-                        onClick={() => handleSort('serial')}
-                        className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap shrink-0
-                                    ${sortBy === 'serial' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white border border-slate-700 hover:bg-slate-700'}`}
-                    >
-                        Sort by S/N
-                        {sortBy === 'serial' && (sortOrder === 'asc' ? ' ↑' : ' ↓')}
-                    </button>
-                    <button
-                        onClick={() => handleSort('name')}
-                        className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap shrink-0
-                                    ${sortBy === 'name' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white border border-slate-700 hover:bg-slate-700'}`}
-                    >
-                        Sort by Name
-                        {sortBy === 'name' && (sortOrder === 'asc' ? ' ↑' : ' ↓')}
-                    </button>
-                </div>
-
+            <div className="flex flex-wrap items-center justify-end gap-3 mb-4">
                 <div className="flex items-center gap-2">
                     <label htmlFor="all-families-export-year" className="text-sm font-semibold text-slate-200 whitespace-nowrap">
                         Contribution Year
@@ -314,12 +263,13 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                 ) : (
                     <div className="bg-[#0a1628] rounded-lg shadow-md overflow-hidden border border-slate-800">
                         <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-slate-800">
+                            <table className="w-full divide-y divide-slate-800">
                                 <thead className="bg-[#0f223d]">
                                     <tr>
                                         <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">S/N</th>
                                         <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">Chhungkua</th>
                                         <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">Current Upa Bial</th>
+                                        <th scope="col" className="px-4 py-3 text-right text-xs font-bold text-slate-200 uppercase tracking-wider">{selectedReportYear} Total</th>
                                         <th scope="col" className="px-4 py-3 text-center text-xs font-bold text-slate-200 uppercase tracking-wider">Actions</th>
                                     </tr>
                                 </thead>
@@ -339,7 +289,7 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                                                     family.ipSerialNo ?? <span className="text-slate-500 italic">N/A</span>
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-white">
+                                            <td className="px-4 py-3 text-sm font-medium text-white max-w-[14rem] sm:max-w-xs md:max-w-sm">
                                                 {editingId === family.id ? (
                                                     <input 
                                                         type="text" 
@@ -351,7 +301,7 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                                                     <button
                                                         type="button"
                                                         onClick={() => handleViewFamilyReport(family.id, family.name)}
-                                                        className="text-left font-semibold text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                                                        className="block w-full truncate text-left font-semibold text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
                                                         title={`View & export ${family.name}'s ${selectedReportYear} contributions`}
                                                     >
                                                         {family.name}
@@ -359,6 +309,15 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                                                 )}
                                             </td>
                                             <td className="px-4 py-3 whitespace-nowrap text-sm text-slate-200">{family.currentBial || <span className="text-slate-500 italic">Not Assigned</span>}</td>
+                                            <td className="px-4 py-3 whitespace-nowrap text-sm text-right tabular-nums">
+                                                {(family.yearTotal ?? 0) > 0 ? (
+                                                    <span className="font-semibold text-emerald-400">
+                                                        {new Intl.NumberFormat('en-IN').format(family.yearTotal || 0)}
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-slate-500">0</span>
+                                                )}
+                                            </td>
                                             <td className="px-4 py-3 whitespace-nowrap text-center text-sm font-medium">
                                                 <div className="flex items-center justify-center gap-1.5">
                                                     {editingId === family.id ? (

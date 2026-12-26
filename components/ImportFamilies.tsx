@@ -1,6 +1,7 @@
 
 import React, { useRef } from 'react';
 import { read, utils, writeFile } from 'xlsx';
+import { isGarbledFamilyName } from '../utils/familySort.ts';
 
 interface FamilyImportData {
   name: string;
@@ -46,6 +47,13 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const validExt = /\.(xlsx|xls|csv)$/i.test(file.name);
+    if (!validExt) {
+      alert('Please select a valid Excel (.xlsx, .xls) or CSV (.csv) file.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
@@ -78,8 +86,8 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
             const row = jsonData[i];
             if (!row || row.length === 0) continue;
             
-            const name = row[nameColIndex] ? String(row[nameColIndex]).trim() : '';
-            if (!name) continue;
+            const name = row[nameColIndex] ? String(row[nameColIndex]).trim().replace(/\s+/g, ' ') : '';
+            if (!name || isGarbledFamilyName(name)) continue;
 
             const serialNoRaw = serialColIndex !== -1 ? row[serialColIndex] : null;
             const serialNo = (serialNoRaw !== null && !isNaN(parseInt(serialNoRaw, 10))) ? parseInt(serialNoRaw, 10) : null;
@@ -90,7 +98,7 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
         if (familiesToImport.length > 0) {
             onImport(familiesToImport, (message) => alert(message));
         } else {
-            alert('No valid family names found. Please check your file.');
+            alert('No valid family names found. Please check that the file is a clean Excel or CSV spreadsheet.');
         }
 
       } catch (error) {

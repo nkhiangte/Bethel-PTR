@@ -112,9 +112,6 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
 
   const [isYearExplicitlyArchived, setIsYearExplicitlyArchived] = useState<boolean>(false);
 
-  const [sortBy, setSortBy] = useState<'name' | 'serial' | null>(null); 
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-
 
   // Persist selections to localStorage
   useEffect(() => {
@@ -287,8 +284,6 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
     setError(null);
     setSearchTerm('');
     setIsYearExplicitlyArchived(false); 
-    setSortBy(null); 
-    setSortOrder('asc'); 
 
     // Clear localStorage
     localStorage.removeItem('selectedYear');
@@ -454,24 +449,12 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
       await api.updateTithe(selectedYear, selectedMonth, selectedUpaBial, familyId, zeroTithe);
   }, [selectedYear, selectedMonth, selectedUpaBial, isDataEntryLocked]);
 
-  const handleSort = (criteria: 'name' | 'serial') => {
-    if (sortBy === criteria) {
-        setSortOrder(prev => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-        setSortBy(criteria);
-        setSortOrder('asc'); 
-    }
-  };
-
   const filteredFamilies = useMemo(() => {
-    let result = families.filter(f => f.name.toLowerCase().includes(searchTerm.toLowerCase()));
-    if (sortBy === 'name') {
-        result.sort((a, b) => sortOrder === 'asc' ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name));
-    } else if (sortBy === 'serial') {
-        result.sort((a, b) => sortOrder === 'asc' ? (a.ipSerialNo ?? 9999) - (b.ipSerialNo ?? 9999) : (b.ipSerialNo ?? 9999) - (a.ipSerialNo ?? 9999));
-    }
-    return result;
-  }, [families, searchTerm, sortBy, sortOrder]);
+    const query = searchTerm.trim().toLowerCase();
+    return query
+      ? families.filter(f => f.name.toLowerCase().includes(query))
+      : families;
+  }, [families, searchTerm]);
 
   const renderContent = () => {
     if (view === 'report' && monthlyReportData) return <AggregateReport data={monthlyReportData} upaBials={upaBials} month={selectedMonth!} year={selectedYear!} onBack={() => setView('entry')} onGoToDashboard={clearSelections} />;
@@ -551,10 +534,6 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
             </div>
 
             <div className="mb-4 no-print"><SearchBar searchTerm={searchTerm} onSearchTermChange={setSearchTerm} /></div>
-            <div className="flex gap-2 mb-4 no-print">
-                <button onClick={() => handleSort('serial')} className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${sortBy === 'serial' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white border border-slate-700 hover:bg-slate-700'}`}>Sort by S/N {sortBy === 'serial' && (sortOrder === 'asc' ? '↑' : '↓')}</button>
-                <button onClick={() => handleSort('name')} className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${sortBy === 'name' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white border border-slate-700 hover:bg-slate-700'}`}>Sort by Name {sortBy === 'name' && (sortOrder === 'asc' ? '↑' : '↓')}</button>
-            </div>
             <TitheTable
                 families={filteredFamilies}
                 isLoading={isLoading}

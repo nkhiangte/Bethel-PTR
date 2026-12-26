@@ -205,7 +205,7 @@ export const TitheRow: React.FC<TitheRowProps> = ({
                 )}
             </td>
             {/* Family Name */}
-            <td className="px-2 py-2 sm:px-3 text-base font-medium text-white whitespace-nowrap">
+            <td className="px-2 py-2 sm:px-3 text-base font-medium text-white max-w-[12rem] sm:max-w-xs">
                 {isEditing ? (
                     <input 
                         ref={nameInputRef}
@@ -220,7 +220,7 @@ export const TitheRow: React.FC<TitheRowProps> = ({
                     <button
                         type="button"
                         onClick={() => onViewFamilyReport({ id: family.id, name: family.name })}
-                        className="text-left font-medium text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                        className="block w-full truncate text-left font-medium text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
                         title={`View & export ${selectedYear} contributions for ${family.name}`}
                     >
                         {family.name}

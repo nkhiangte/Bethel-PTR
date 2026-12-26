@@ -5,6 +5,7 @@ import 'firebase/compat/auth';
 import 'firebase/compat/firestore';
 import { db } from './firebase.ts';
 import type { Family, Tithe, TitheCategory, AggregateReportData, FamilyYearlyTitheData, YearlyFamilyTotal, FamilyWithTithe, UserDoc, BialInfo, ArchiveStatus } from './types.ts';
+import { normalizeFamilyName, sortFamiliesWithPriority } from './utils/familySort.ts';
 
 // Fix: Use firebase.User for FirebaseUser type
 type FirebaseUser = firebase.User;
@@ -145,18 +146,28 @@ export const fetchFamilies = async (year: number, month: string, upaBial: string
 
     const familyIdsInBial = new Set<string>();
     const titheDataMap = new Map<string, Tithe>();
+    const yearTotalMap = new Map<string, number>();
 
-    // 1. Get families based on existing tithe logs for the specific year, month, and upaBial
+    // 1. Get tithe logs for the specific year and upaBial (gives both selected month data and yearly contribution totals)
     const logsQuery = titheLogsRef
         .where('year', '==', year)
-        .where('month', '==', month)
         .where('upaBial', '==', upaBial);
     const logsSnapshot = await logsQuery.get();
 
     logsSnapshot.forEach(doc => {
         const data = doc.data();
-        familyIdsInBial.add(data.familyId);
-        titheDataMap.set(data.familyId, data.tithe as Tithe);
+        const tithe = (data.tithe || {}) as Partial<Tithe>;
+        const logTotal = Number(tithe.pathianRam || 0) + Number(tithe.ramthar || 0) + Number(tithe.tualchhung || 0);
+        yearTotalMap.set(data.familyId, (yearTotalMap.get(data.familyId) || 0) + logTotal);
+
+        if (data.month === month) {
+            familyIdsInBial.add(data.familyId);
+            titheDataMap.set(data.familyId, {
+                pathianRam: Number(tithe.pathianRam || 0),
+                ramthar: Number(tithe.ramthar || 0),
+                tualchhung: Number(tithe.tualchhung || 0),
+            });
+        }
     });
 
     // 2. If it's the current year, also include families currently assigned to this upaBial
@@ -192,18 +203,25 @@ export const fetchFamilies = async (year: number, month: string, upaBial: string
     }
 
     // 4. Combine family data
-    const familiesWithTithe: FamilyWithTithe[] = familiesDocs.map(family => {
+    const familiesWithTithe: (FamilyWithTithe & { currentBial?: string | null })[] = familiesDocs.map(family => {
         const tithe = titheDataMap.get(family.id) || { pathianRam: 0, ramthar: 0, tualchhung: 0 };
         return {
             id: family.id,
             name: family.name,
             ipSerialNo: family.ipSerialNo,
+            currentBial: family.currentBial,
             tithe: tithe,
         };
     });
 
-    // Sort by S/N
-    return familiesWithTithe.sort((a, b) => (a.ipSerialNo ?? Infinity) - (b.ipSerialNo ?? Infinity));
+    // Sort alphabetically with garbled & empty duplicates moved to the bottom
+    const sorted = sortFamiliesWithPriority(familiesWithTithe, item => {
+        const monthSum = Number(item.tithe.pathianRam || 0) + Number(item.tithe.ramthar || 0) + Number(item.tithe.tualchhung || 0);
+        const yearSum = yearTotalMap.get(item.id) || 0;
+        return monthSum > 0 ? 1_000_000_000 + monthSum + yearSum : yearSum;
+    });
+
+    return sorted.map(({ currentBial: _currentBial, ...rest }) => rest);
 };
 
 export const fetchFamilyById = async (familyId: string): Promise<Family | null> => {
@@ -217,21 +235,29 @@ export const fetchFamilyById = async (familyId: string): Promise<Family | null> 
 
 
 export const addFamily = async (year: number, month: string, upaBial: string, name: string): Promise<void> => {
-    const trimmedName = name.trim();
-    // Check globally unassigned families first to reuse
-    const unassignedQuery = db.collection('families').where('name', '==', trimmedName).where('currentBial', '==', null);
-    const unassignedSnap = await unassignedQuery.get();
+    const cleanedName = name.trim().replace(/\s+/g, ' ');
+    const nameKey = normalizeFamilyName(cleanedName);
+
+    // Check existing families in this Bial (case-insensitive & whitespace-normalized)
+    const bialSnap = await db.collection('families').where('currentBial', '==', upaBial).get();
+    const existingInBial = bialSnap.docs.find(d => normalizeFamilyName(d.data().name || '') === nameKey);
+    if (existingInBial) {
+        throw new Error(`Family "${cleanedName}" already exists in ${upaBial}.`);
+    }
+
+    // Check globally unassigned families to reuse (case-insensitive & whitespace-normalized)
+    const unassignedSnap = await db.collection('families').where('currentBial', '==', null).get();
+    const existingUnassigned = unassignedSnap.docs.find(d => normalizeFamilyName(d.data().name || '') === nameKey);
     
-    if (!unassignedSnap.empty) {
+    if (existingUnassigned) {
          // Reuse existing unassigned family
-         const doc = unassignedSnap.docs[0];
-         await doc.ref.update({ currentBial: upaBial });
+         await existingUnassigned.ref.update({ currentBial: upaBial });
          // Create initial log
-         const logRef = getTitheLogRef(year, month, doc.id);
+         const logRef = getTitheLogRef(year, month, existingUnassigned.id);
          await logRef.set({
             year,
             month,
-            familyId: doc.id,
+            familyId: existingUnassigned.id,
             upaBial,
             tithe: { pathianRam: 0, ramthar: 0, tualchhung: 0 },
             lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
@@ -239,19 +265,12 @@ export const addFamily = async (year: number, month: string, upaBial: string, na
          return;
     }
 
-    const q = db.collection('families').where('name', '==', trimmedName).where('currentBial', '==', upaBial);
-    const existing = await q.get();
-
-    if (!existing.empty) {
-        throw new Error(`Family "${trimmedName}" already exists in ${upaBial}.`);
-    }
-
     const batch = db.batch();
     const newFamilyRef = db.collection('families').doc();
     
     // 1. Create the family document
     batch.set(newFamilyRef, {
-        name: trimmedName,
+        name: cleanedName,
         currentBial: upaBial,
         ipSerialNo: null,
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -277,21 +296,22 @@ export const importFamilies = async (year: number, upaBial: string, familiesToIm
     
     // 1. Fetch assigned families in this Bial to avoid duplicates
     const assignedSnap = await familiesRef.where('currentBial', '==', upaBial).get();
-    const assignedMap = new Set(assignedSnap.docs.map(d => d.data().name.trim().toLowerCase()));
+    const assignedMap = new Set(assignedSnap.docs.map(d => normalizeFamilyName(d.data().name || '')));
 
     // 2. Fetch ALL unassigned families to reuse them if names match
     const unassignedSnap = await familiesRef.where('currentBial', '==', null).get();
     const unassignedMap = new Map<string, firebase.firestore.QueryDocumentSnapshot<firebase.firestore.DocumentData>>();
     unassignedSnap.forEach(doc => {
-        unassignedMap.set(doc.data().name.trim().toLowerCase(), doc);
+        unassignedMap.set(normalizeFamilyName(doc.data().name || ''), doc);
     });
     
     // Deduplicate import list
     const uniqueFamiliesFromFile = new Map<string, { name: string; ipSerialNo: number | null }>();
     for (const family of familiesToImport) {
-        const trimmedName = family.name.trim();
-        if (trimmedName && !uniqueFamiliesFromFile.has(trimmedName.toLowerCase())) {
-            uniqueFamiliesFromFile.set(trimmedName.toLowerCase(), family);
+        const cleanedName = family.name.trim().replace(/\s+/g, ' ');
+        const key = normalizeFamilyName(cleanedName);
+        if (cleanedName && !uniqueFamiliesFromFile.has(key)) {
+            uniqueFamiliesFromFile.set(key, { ...family, name: cleanedName });
         }
     }
     
@@ -300,7 +320,7 @@ export const importFamilies = async (year: number, upaBial: string, familiesToIm
     let reactivatedCount = 0;
 
     for (const family of uniqueFamiliesFromFile.values()) {
-        const nameKey = family.name.trim().toLowerCase();
+        const nameKey = normalizeFamilyName(family.name);
         
         if (assignedMap.has(nameKey)) {
             skippedCount++;
@@ -312,13 +332,12 @@ export const importFamilies = async (year: number, upaBial: string, familiesToIm
                 ipSerialNo: family.ipSerialNo,
             });
             reactivatedCount++;
-            // Remove from map to handle duplicates within the logic if needed (though uniqueFamiliesFromFile handles file dups)
             unassignedMap.delete(nameKey);
         } else {
             // Create new
             const newFamilyRef = familiesRef.doc();
             batch.set(newFamilyRef, {
-                name: family.name.trim(),
+                name: family.name,
                 currentBial: upaBial,
                 ipSerialNo: family.ipSerialNo, 
                 createdAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -349,7 +368,7 @@ export const importContributions = async (
     const familiesBySerial = new Map<number, Family>();
     familiesSnapshot.docs.forEach(d => {
         const family = { id: d.id, ...d.data() } as Family;
-        familiesByName.set(family.name.trim().toLowerCase(), family);
+        familiesByName.set(normalizeFamilyName(family.name), family);
         if (family.ipSerialNo !== null && family.ipSerialNo !== undefined) {
             familiesBySerial.set(family.ipSerialNo, family);
         }
@@ -361,7 +380,7 @@ export const importContributions = async (
     const unassignedByName = new Map<string, Family>();
     unassignedSnap.docs.forEach(d => {
          const family = { id: d.id, ...d.data() } as Family;
-         unassignedByName.set(family.name.trim().toLowerCase(), family);
+         unassignedByName.set(normalizeFamilyName(family.name), family);
     });
 
     let updatedCount = 0;    let createdCount = 0;
@@ -369,8 +388,8 @@ export const importContributions = async (
     const processedNames = new Set<string>();
 
     for (const record of contributionsToImport) {
-        const trimmedName = record.name.trim();
-        const nameKey = trimmedName.toLowerCase();
+        const trimmedName = record.name.trim().replace(/\s+/g, ' ');
+        const nameKey = normalizeFamilyName(trimmedName);
         
         if (!trimmedName || processedNames.has(nameKey)) {
              if (trimmedName && processedNames.has(nameKey)) {
@@ -604,21 +623,46 @@ export const unassignFamilyFromBial = async (familyId: string): Promise<void> =>
     await familyRef.update({ currentBial: null });
 };
 
-export const searchAllFamilies = async (searchTerm: string = ''): Promise<Family[]> => {
+export const searchAllFamilies = async (searchTerm: string = '', year?: number): Promise<Family[]> => {
     const familiesRef = db.collection('families');
-    const snapshot = await familiesRef.orderBy('name').get();
+    const yearTotalMap = new Map<string, number>();
 
-    let results: Family[] = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Family));
+    const [familiesSnapshot, logsSnapshot] = await Promise.all([
+        familiesRef.get(),
+        year !== undefined
+            ? db.collection('titheLogs').where('year', '==', year).get()
+            : Promise.resolve(null),
+    ]);
+
+    if (logsSnapshot) {
+        logsSnapshot.forEach(doc => {
+            const data = doc.data();
+            const tithe = (data.tithe || {}) as Partial<Tithe>;
+            const sum = Number(tithe.pathianRam || 0) + Number(tithe.ramthar || 0) + Number(tithe.tualchhung || 0);
+            if (data.familyId) {
+                yearTotalMap.set(data.familyId, (yearTotalMap.get(data.familyId) || 0) + sum);
+            }
+        });
+    }
+
+    const allFamilies: Family[] = familiesSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        yearTotal: yearTotalMap.get(doc.id) || 0,
+    } as Family));
+
+    // Sort on the full collection first so duplicate priority is preserved even when filtering
+    let sorted = sortFamiliesWithPriority(allFamilies, family => family.yearTotal || 0);
 
     const filterTerm = searchTerm.trim().toLowerCase();
     if (filterTerm !== '') {
-        results = results.filter(family =>
+        sorted = sorted.filter(family =>
             family.name.toLowerCase().includes(filterTerm) ||
             family.ipSerialNo?.toString().includes(filterTerm)
         );
     }
-    
-    return results;
+
+    return sorted;
 };
 
 
@@ -759,17 +803,23 @@ export const fetchBialYearlyFamilyData = async (year: number, upaBial: string): 
         });
     }
 
-    const reportData = familiesDocs.map(family => {
+    const reportData: (YearlyFamilyTotal & { currentBial?: string | null })[] = familiesDocs.map(family => {
         const totalTithe = aggregatedTithes[family.id] || { pathianRam: 0, ramthar: 0, tualchhung: 0 };
         return {
             id: family.id,
             name: family.name,
             ipSerialNo: family.ipSerialNo,
+            currentBial: family.currentBial,
             tithe: totalTithe
         };
     });
     
-    return reportData.sort((a, b) => (a.ipSerialNo ?? Infinity) - (b.ipSerialNo ?? Infinity));
+    const sorted = sortFamiliesWithPriority(
+        reportData,
+        f => Number(f.tithe.pathianRam || 0) + Number(f.tithe.ramthar || 0) + Number(f.tithe.tualchhung || 0)
+    );
+
+    return sorted.map(({ currentBial: _currentBial, ...rest }) => rest);
 };
 
 

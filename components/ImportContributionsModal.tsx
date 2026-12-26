@@ -108,10 +108,11 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                 }
 
                 const importedData: ContributionImportData[] = [];
+                const hasBinaryNoise = /[\u0000-\u001F\u007F-\u009F\uFFFD]/;
                 for (let i = 1; i < jsonData.length; i++) {
                     const row = jsonData[i] as any[];
-                    const name = row[nameIndex] ? String(row[nameIndex]).trim() : '';
-                    if (!name) continue; // Skip rows without a family name
+                    const name = row[nameIndex] ? String(row[nameIndex]).trim().replace(/\s+/g, ' ') : '';
+                    if (!name || hasBinaryNoise.test(name)) continue; // Skip empty or garbled rows
 
                     importedData.push({
                         name: name,

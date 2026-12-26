@@ -9,7 +9,8 @@ export interface Family {
   id: string; // Firestore document ID
   name: string;
   ipSerialNo: number | null;
-  currentBial: string; // The Upa Bial this family belongs to
+  currentBial: string | null; // The Upa Bial this family belongs to
+  yearTotal?: number;
 }
 
 // Represents a single month's tithe data for a family in Firestore

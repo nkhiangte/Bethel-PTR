@@ -226,18 +226,18 @@ export const BialYearlyFamilyReport: React.FC<BialYearlyFamilyReportProps> = ({ 
                                 return (
                                     <tr key={family.id} className="hover:bg-[#102442]">
                                         <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-300 tabular-nums">{family.ipSerialNo ?? <span className="text-slate-500 italic">N/A</span>}</td>
-                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm font-semibold text-white">
+                                        <td className="px-2 py-3 sm:px-4 text-sm font-semibold text-white max-w-[12rem] sm:max-w-xs">
                                             {onViewFamilyReport ? (
                                                 <button
                                                     type="button"
                                                     onClick={() => onViewFamilyReport({ id: family.id, name: family.name })}
-                                                    className="text-left font-semibold text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                                                    className="block w-full truncate text-left font-semibold text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
                                                     title={`View & export ${year} contributions for ${family.name}`}
                                                 >
                                                     {family.name}
                                                 </button>
                                             ) : (
-                                                family.name
+                                                <span className="block w-full truncate" title={family.name}>{family.name}</span>
                                             )}
                                         </td>
                                         <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-200 text-right tabular-nums">{formatCurrency(family.tithe.pathianRam)}</td>
