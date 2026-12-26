@@ -115,27 +115,27 @@ const InternalBialRow: React.FC<InternalBialRowProps> = ({ bialName, bialInfo, o
     const hasChanges = JSON.stringify(vawngtuList) !== JSON.stringify(bialInfo?.vawngtu || []);
 
     return (
-        <tr className="group hover:bg-sky-100 transition-colors duration-150">
+        <tr className="group hover:bg-[#102442] transition-colors duration-150">
             <td className="px-4 py-3 whitespace-nowrap align-top">
-                <div className="text-sm font-medium text-slate-900 pt-2">{bialName}</div>
+                <div className="text-sm font-medium text-white pt-2">{bialName}</div>
             </td>
             <td className="px-4 py-3 align-top">
                 <div className="space-y-2">
                     {vawngtuList.map((vawngtu, index) => (
                          <div key={index} className="flex items-center gap-2">
-                            <input type="text" value={vawngtu.name} onChange={(e) => handleVawngtuChange(index, 'name', e.target.value)} placeholder="Hming" className="w-full bg-sky-100 border border-slate-300 rounded-md shadow-sm px-3 py-2 text-sm focus:outline-none focus:ring-amber-500 disabled:bg-slate-200 disabled:cursor-not-allowed" disabled={isLocked}/>
-                            <input type="text" value={vawngtu.phone} onChange={(e) => handleVawngtuChange(index, 'phone', e.target.value)} placeholder="Phone" className="w-full bg-sky-100 border border-slate-300 rounded-md shadow-sm px-3 py-2 text-sm focus:outline-none focus:ring-amber-500 disabled:bg-slate-200 disabled:cursor-not-allowed" disabled={isLocked}/>
-                            <button onClick={() => handleRemoveVawngtu(index)} className="p-2 text-red-500 hover:bg-red-100 rounded-full disabled:opacity-50 disabled:cursor-not-allowed" title="Remove Vawngtu" disabled={isLocked}><TrashIcon className="w-5 h-5" /></button>
+                            <input type="text" value={vawngtu.name} onChange={(e) => handleVawngtuChange(index, 'name', e.target.value)} placeholder="Hming" className="w-full bg-[#0e1f38] text-white placeholder-slate-400 border border-slate-700 rounded-md shadow-sm px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed" disabled={isLocked}/>
+                            <input type="text" value={vawngtu.phone} onChange={(e) => handleVawngtuChange(index, 'phone', e.target.value)} placeholder="Phone" className="w-full bg-[#0e1f38] text-white placeholder-slate-400 border border-slate-700 rounded-md shadow-sm px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed" disabled={isLocked}/>
+                            <button onClick={() => handleRemoveVawngtu(index)} className="p-2 text-rose-400 hover:bg-rose-950/80 rounded-full disabled:opacity-50 disabled:cursor-not-allowed" title="Remove Vawngtu" disabled={isLocked}><TrashIcon className="w-5 h-5" /></button>
                          </div>
                     ))}
                     <div className="flex flex-wrap items-center gap-3 mt-2">
-                        <button onClick={handleAddVawngtu} className="flex items-center gap-1 text-sm font-semibold text-amber-700 hover:text-amber-800 px-3 py-1 rounded-md hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed" disabled={isLocked}>
+                        <button onClick={handleAddVawngtu} className="flex items-center gap-1 text-sm font-semibold text-amber-400 hover:text-amber-300 px-3 py-1 rounded-md hover:bg-amber-950/60 disabled:opacity-50 disabled:cursor-not-allowed" disabled={isLocked}>
                             <AddIcon className="w-4 h-4" /> Add Vawngtu
                         </button>
                         {vawngtuList.length > 0 && (
                             <button 
                                 onClick={handleClearVawngtus} 
-                                className="flex items-center gap-1 text-sm font-semibold text-rose-600 hover:text-rose-800 px-3 py-1 rounded-md hover:bg-rose-50 disabled:opacity-50 disabled:cursor-not-allowed" 
+                                className="flex items-center gap-1 text-sm font-semibold text-rose-400 hover:text-rose-300 px-3 py-1 rounded-md hover:bg-rose-950/60 disabled:opacity-50 disabled:cursor-not-allowed" 
                                 disabled={isLocked}
                                 title="Remove all Vawngtus from this list"
                             >
@@ -147,9 +147,9 @@ const InternalBialRow: React.FC<InternalBialRowProps> = ({ bialName, bialInfo, o
             </td>
             <td className="px-4 py-3 text-center text-sm font-medium align-top">
                  <div className="flex flex-col items-center gap-2">
-                    {error && <span className="text-red-500 text-xs mb-1">{error}</span>}
+                    {error && <span className="text-red-400 text-xs mb-1">{error}</span>}
                     
-                    <button onClick={handleSave} disabled={isLocked || !hasChanges || isSaving} className="w-32 inline-flex items-center justify-center gap-2 bg-amber-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-amber-700 disabled:bg-slate-400 disabled:cursor-not-allowed">
+                    <button onClick={handleSave} disabled={isLocked || !hasChanges || isSaving} className="w-32 inline-flex items-center justify-center gap-2 bg-amber-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-amber-700 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed">
                         {isSaving ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <SaveIcon className="w-4 h-4" />}
                         <span>{isSaving ? 'Saving...' : 'Save'}</span>
                     </button>
@@ -313,32 +313,32 @@ export const UpaBialSettings: React.FC<UpaBialSettingsProps> = ({ onBack, onGoTo
         <div>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-800">Upa Bial Settings</h2>
-                    <p className="text-slate-600">Add, remove, and manage Upa Bials and their overseers for a specific year.</p>
+                    <h2 className="text-2xl font-bold text-white">Upa Bial Settings</h2>
+                    <p className="text-slate-300">Add, remove, and manage Upa Bials and their overseers for a specific year.</p>
                 </div>
                  <div className="flex flex-wrap gap-4">
-                     <button onClick={onGoToDashboard} className="flex items-center gap-2 bg-slate-200 text-slate-800 font-semibold px-4 py-3 rounded-lg hover:bg-slate-300"><svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" /></svg><span>Dashboard</span></button>
-                    <button onClick={onBack} className="bg-slate-200 text-slate-800 font-semibold px-6 py-3 rounded-lg hover:bg-slate-300">&larr; Back</button>
+                     <button onClick={onGoToDashboard} className="flex items-center gap-2 bg-slate-800 text-white border border-slate-700 font-semibold px-4 py-3 rounded-lg hover:bg-slate-700"><svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" /></svg><span>Dashboard</span></button>
+                    <button onClick={onBack} className="bg-slate-800 text-white border border-slate-700 font-semibold px-6 py-3 rounded-lg hover:bg-slate-700">&larr; Back</button>
                  </div>
             </div>
 
-            <div className="mb-6 p-4 bg-sky-200/50 border border-sky-200 rounded-lg">
+            <div className="mb-6 p-4 bg-[#0a182e] border border-slate-800 rounded-lg">
                 <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-3">
-                    <label htmlFor="year-select-management" className="block text-sm font-semibold text-slate-700">
+                    <label htmlFor="year-select-management" className="block text-sm font-semibold text-slate-200">
                         Select Year to Manage:
                     </label>
                     <select 
                         id="year-select-management"
                         value={managementYear}
                         onChange={(e) => setManagementYear(parseInt(e.target.value, 10))}
-                        className="w-full max-w-xs px-4 py-3 text-base text-slate-700 bg-sky-100 border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500"
+                        className="w-full max-w-xs px-4 py-3 text-base text-white bg-[#0e1f38] border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500"
                         disabled={isLoading}
                     >
                         {years.map(year => <option key={year} value={year}>{year}</option>)}
                     </select>
                 </div>
                 {isModificationLocked && (
-                    <p className="mt-2 text-sm text-amber-700 font-semibold">
+                    <p className="mt-2 text-sm text-amber-300 font-semibold">
                         <span className="font-bold">Note:</span> Data for {managementYear} is {isYearChronologicallyLocked ? 'archived (past year)' : 'explicitly archived'} and cannot be modified.
                     </p>
                 )}
@@ -346,12 +346,12 @@ export const UpaBialSettings: React.FC<UpaBialSettingsProps> = ({ onBack, onGoTo
 
             {isLoading ? <LoadingSpinner message={`Loading settings for ${managementYear}...`} /> :
             <>
-                {error && <div className="text-center p-4 mb-4 bg-red-100 text-red-700 rounded-lg">{error}</div>}
+                {error && <div className="text-center p-4 mb-4 bg-red-950/80 text-red-200 border border-red-800 rounded-lg">{error}</div>}
 
                 {/* Archive Status Management */}
-                <div className="mb-8 p-6 bg-purple-100 rounded-lg border border-purple-200">
-                    <h3 className="text-lg font-bold text-slate-800 mb-3">Archive Year Status</h3>
-                    <p className="text-slate-600 mb-4">
+                <div className="mb-8 p-6 bg-[#0a1628] rounded-lg border border-purple-800/60">
+                    <h3 className="text-lg font-bold text-white mb-3">Archive Year Status</h3>
+                    <p className="text-slate-300 mb-4">
                         Archiving a year makes all its contribution data (tithes, family assignments to bials, and bial overseers) immutable.
                         Past years ({currentYear - 1} and older) are automatically archived.
                     </p>
@@ -363,16 +363,16 @@ export const UpaBialSettings: React.FC<UpaBialSettingsProps> = ({ onBack, onGoTo
                             const buttonDisabled = isLoading || isYearPast; // Only allow archiving/unarchiving for current/future years
 
                             return (
-                                <div key={year} className="flex items-center justify-between p-3 bg-white rounded-md shadow-sm border border-slate-200">
-                                    <span className="font-semibold text-slate-800">{year}: {displayStatus}</span>
+                                <div key={year} className="flex items-center justify-between p-3 bg-[#0e1f38] rounded-md shadow-sm border border-slate-700">
+                                    <span className="font-semibold text-white">{year}: {displayStatus}</span>
                                     {!isYearPast && (
                                         <button
                                             onClick={() => handleToggleArchiveYear(year, isExplicitlyArchived)}
                                             disabled={buttonDisabled}
                                             className={`flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                                                 isExplicitlyArchived 
-                                                ? 'bg-rose-500 text-white hover:bg-rose-600' 
-                                                : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                                                ? 'bg-rose-600 text-white hover:bg-rose-700' 
+                                                : 'bg-emerald-600 text-white hover:bg-emerald-700'
                                             }`}
                                         >
                                             {isLoading && year === managementYear ? (
@@ -390,27 +390,27 @@ export const UpaBialSettings: React.FC<UpaBialSettingsProps> = ({ onBack, onGoTo
                     </div>
                 </div>
 
-                <div className="mb-8 p-6 bg-sky-100 rounded-lg border border-sky-200">
-                    <h3 className="text-lg font-bold text-slate-800 mb-3">Add New Upa Bial for {managementYear}</h3>
+                <div className="mb-8 p-6 bg-[#0a182e] rounded-lg border border-slate-800">
+                    <h3 className="text-lg font-bold text-white mb-3">Add New Upa Bial for {managementYear}</h3>
                     <form onSubmit={handleAddBial} className="flex flex-col sm:flex-row gap-4">
-                        <input type="text" value={newBialName} onChange={(e) => setNewBialName(e.target.value)} placeholder="e.g., Upa Bial 14" className="flex-grow w-full px-4 py-3 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-amber-500 disabled:bg-slate-200 disabled:cursor-not-allowed" required disabled={isModificationLocked} />
-                        <button type="submit" disabled={isModificationLocked || isAdding} className="bg-amber-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-amber-700 disabled:bg-slate-400 disabled:cursor-not-allowed">
+                        <input type="text" value={newBialName} onChange={(e) => setNewBialName(e.target.value)} placeholder="e.g., Upa Bial 14" className="flex-grow w-full px-4 py-3 bg-[#0e1f38] text-white placeholder-slate-400 border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed" required disabled={isModificationLocked} />
+                        <button type="submit" disabled={isModificationLocked || isAdding} className="bg-amber-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-amber-700 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed">
                             {isAdding ? 'Adding...' : 'Add Bial'}
                         </button>
                     </form>
                 </div>
 
-                <div className="bg-sky-50 rounded-lg shadow-md overflow-hidden border border-slate-200">
+                <div className="bg-[#0a1628] rounded-lg shadow-md overflow-hidden border border-slate-800">
                     <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-slate-200">
-                            <thead className="bg-sky-100">
+                        <table className="min-w-full divide-y divide-slate-800">
+                            <thead className="bg-[#0f223d]">
                                 <tr>
-                                    <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider w-1/4">Upa Bial ({managementYear})</th>
-                                    <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider w-1/2">Bial Vawngtu (Hming leh Phone)</th>
-                                    <th scope="col" className="px-4 py-3 text-center text-xs font-bold text-slate-600 uppercase tracking-wider w-1/4">Actions</th>
+                                    <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider w-1/4">Upa Bial ({managementYear})</th>
+                                    <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider w-1/2">Bial Vawngtu (Hming leh Phone)</th>
+                                    <th scope="col" className="px-4 py-3 text-center text-xs font-bold text-slate-200 uppercase tracking-wider w-1/4">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="bg-sky-50 divide-y divide-slate-200">
+                            <tbody className="bg-[#081222] divide-y divide-slate-800">
                                 {upaBials.length > 0 ? upaBials.map(bial => (
                                     <InternalBialRow 
                                         key={bial}
@@ -423,7 +423,7 @@ export const UpaBialSettings: React.FC<UpaBialSettingsProps> = ({ onBack, onGoTo
                                     />
                                 )) : (
                                     <tr>
-                                        <td colSpan={3} className="text-center p-6 text-slate-500">No Upa Bials configured for {managementYear}.</td>
+                                        <td colSpan={3} className="text-center p-6 text-slate-300">No Upa Bials configured for {managementYear}.</td>
                                     </tr>
                                 )}
                             </tbody>

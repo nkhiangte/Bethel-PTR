@@ -29,7 +29,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ searchTerm, onSearchTermCh
         placeholder="Search for a family by name..."
         value={searchTerm}
         onChange={(e) => onSearchTermChange(e.target.value)}
-        className="block w-full pl-10 pr-10 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow"
+        className="block w-full pl-10 pr-10 py-3 bg-[#0a182e] text-white placeholder-slate-400 border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow"
         aria-label="Search families"
       />
       {searchTerm && (
@@ -38,7 +38,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ searchTerm, onSearchTermCh
           className="absolute inset-y-0 right-0 pr-3 flex items-center"
           aria-label="Clear search"
         >
-          <ClearIcon className="h-5 w-5 text-slate-500 hover:text-slate-700" />
+          <ClearIcon className="h-5 w-5 text-slate-400 hover:text-white" />
         </button>
       )}
     </div>

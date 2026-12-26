@@ -107,7 +107,7 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
       <button
         type="button"
         onClick={downloadTemplate}
-        className="flex items-center justify-center gap-2 bg-slate-200 text-slate-700 font-semibold px-4 py-3 rounded-lg hover:bg-slate-300 focus:outline-none transition-all text-sm shadow-sm"
+        className="flex items-center justify-center gap-2 bg-slate-800 text-white border border-slate-700 font-semibold px-4 py-3 rounded-lg hover:bg-slate-700 focus:outline-none transition-all text-sm shadow-sm"
         title="Download Template (S/N & Name)"
       >
         <DownloadIcon className="w-4 h-4" />
@@ -125,7 +125,7 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
       <button
         type="button"
         onClick={() => fileInputRef.current?.click()}
-        className="flex-grow sm:flex-grow-0 flex items-center justify-center gap-2 bg-green-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-700 focus:outline-none transition-all shadow-md disabled:bg-slate-400 disabled:cursor-not-allowed"
+        className="flex-grow sm:flex-grow-0 flex items-center justify-center gap-2 bg-green-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-700 focus:outline-none transition-all shadow-md disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed"
         disabled={isDisabled}
       >
         <ExcelIcon className="w-5 h-5" />

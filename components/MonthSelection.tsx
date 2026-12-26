@@ -55,14 +55,14 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
             <div className="flex items-center">
                 {onBack && (
-                    <button onClick={onBack} className="p-2 rounded-full hover:bg-slate-200 transition-colors mr-2 sm:mr-4">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                    <button onClick={onBack} className="p-2 rounded-full hover:bg-slate-800 transition-colors mr-2 sm:mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-slate-200" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
                         <span className="sr-only">Back to Year Selection</span>
                     </button>
                 )}
                 <div>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-slate-800">Kum {year} atan A Thla thlang rawn</h2>
-                  <p className="text-slate-500">Select a month to enter tithe data.</p>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-white">Kum {year} atan A Thla thlang rawn</h2>
+                  <p className="text-slate-300">Select a month to enter tithe data.</p>
                 </div>
             </div>
             <div className="flex flex-col sm:flex-row flex-shrink-0 gap-2">
@@ -71,7 +71,7 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
                         {onViewYearlyReport && (
                             <button
                                 onClick={onViewYearlyReport}
-                                className="flex items-center justify-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-sky-500 transition-all text-sm"
+                                className="flex items-center justify-center gap-2 bg-sky-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-sky-500 transition-all text-sm"
                                 title="View Yearly Report"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" className="w-5 h-5" viewBox="0 0 20 20" fill="currentColor">
@@ -83,7 +83,7 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
                         <button
                             onClick={() => onExportReport('yearly', 'excel')}
                             disabled={isExporting}
-                            className="flex items-center justify-center gap-2 bg-amber-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-all text-sm disabled:opacity-50"
+                            className="flex items-center justify-center gap-2 bg-amber-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-amber-500 transition-all text-sm disabled:opacity-50"
                             title="Export Yearly Excel"
                         >
                             <ExportIcon className="w-5 h-5" />
@@ -92,7 +92,7 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
                         <button
                             onClick={() => onExportReport('yearly', 'pdf')}
                             disabled={isExporting}
-                            className="flex items-center justify-center gap-2 bg-red-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all text-sm disabled:opacity-50"
+                            className="flex items-center justify-center gap-2 bg-red-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-red-500 transition-all text-sm disabled:opacity-50"
                             title="Export Yearly PDF"
                         >
                             <PdfIcon className="w-5 h-5" />
@@ -102,7 +102,7 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
                  )}
                  <button
                     onClick={onOpenImportModal}
-                    className="flex items-center justify-center gap-2 bg-green-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-all text-sm disabled:bg-slate-400 disabled:cursor-not-allowed"
+                    className="flex items-center justify-center gap-2 bg-green-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-green-500 transition-all text-sm disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed"
                     aria-label="Import Contributions from file"
                     disabled={isDataEntryLocked} 
                 >
@@ -111,7 +111,7 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
                 </button>
                 <button
                     onClick={onGoToDashboard}
-                    className="flex items-center gap-2 bg-slate-200 text-slate-800 font-semibold px-4 py-2 rounded-lg hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400 transition-all text-sm"
+                    className="flex items-center gap-2 bg-slate-800 text-white border border-slate-700 font-semibold px-4 py-2 rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-slate-500 transition-all text-sm"
                     aria-label="Back to Dashboard"
                 >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -123,19 +123,19 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
         </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6 max-w-4xl mx-auto">
         {months.map(month => (
-          <div key={month} className="bg-sky-50 border border-slate-200 rounded-xl shadow-sm hover:shadow-lg transition-all duration-200 flex flex-col items-center overflow-hidden">
+          <div key={month} className="bg-[#0a182e] border border-slate-800 rounded-xl shadow-sm hover:shadow-lg hover:border-amber-500/60 transition-all duration-200 flex flex-col items-center overflow-hidden">
             <button
                 onClick={() => onSelectMonth(month)}
-                className="w-full p-4 sm:p-6 flex flex-col items-center justify-center gap-2 hover:text-amber-600 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-500"
+                className="w-full p-4 sm:p-6 flex flex-col items-center justify-center gap-2 text-white hover:text-amber-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-500"
             >
                 <span className="text-lg sm:text-xl font-semibold">{month}</span>
             </button>
             {isAdmin && (
-                <div className="w-full border-t border-slate-100 flex divide-x divide-slate-100 no-print">
+                <div className="w-full border-t border-slate-800 flex divide-x divide-slate-800 no-print">
                     <button
                         onClick={() => onExportReport('monthly', 'excel', month)}
                         disabled={isExporting}
-                        className="flex-1 py-2 flex items-center justify-center gap-1 text-[10px] sm:text-xs font-medium text-green-600 hover:bg-green-50 transition-colors disabled:opacity-50"
+                        className="flex-1 py-2 flex items-center justify-center gap-1 text-[10px] sm:text-xs font-medium text-emerald-400 hover:bg-emerald-950/60 transition-colors disabled:opacity-50"
                         title={`Export ${month} Excel`}
                     >
                         <ExportIcon className="w-4 h-4" />
@@ -144,7 +144,7 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
                     <button
                         onClick={() => onExportReport('monthly', 'pdf', month)}
                         disabled={isExporting}
-                        className="flex-1 py-2 flex items-center justify-center gap-1 text-[10px] sm:text-xs font-medium text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50"
+                        className="flex-1 py-2 flex items-center justify-center gap-1 text-[10px] sm:text-xs font-medium text-rose-400 hover:bg-rose-950/60 transition-colors disabled:opacity-50"
                         title={`Export ${month} PDF`}
                     >
                         <PdfIcon className="w-4 h-4" />
@@ -156,10 +156,10 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
         ))}
       </div>
       {isExporting && (
-        <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-50 flex items-center justify-center">
-            <div className="bg-white p-6 rounded-xl shadow-xl flex flex-col items-center gap-4">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-sky-600"></div>
-                <p className="font-semibold text-slate-700">Generating Report...</p>
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center">
+            <div className="bg-[#0a1628] border border-slate-800 p-6 rounded-xl shadow-xl flex flex-col items-center gap-4">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-amber-500"></div>
+                <p className="font-semibold text-white">Generating Report...</p>
             </div>
         </div>
       )}

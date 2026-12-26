@@ -95,18 +95,18 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({ onSwitchToLo
     };
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-sky-100 p-4">
-            <div className="w-full max-w-md bg-sky-50 shadow-2xl rounded-2xl p-8">
-                <h1 className="text-3xl font-bold text-slate-900 text-center mb-2">Create Account</h1>
-                <p className="text-slate-600 text-center mb-8">Register to start managing tithes.</p>
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-[#071529] via-[#040b18] to-black p-4 text-white">
+            <div className="w-full max-w-md bg-[#0a1628] border border-slate-800 shadow-2xl rounded-2xl p-8">
+                <h1 className="text-3xl font-bold text-white text-center mb-2">Create Account</h1>
+                <p className="text-slate-300 text-center mb-8">Register to start managing tithes.</p>
 
-                {error && <p className="bg-red-100 text-red-700 p-3 rounded-lg mb-4 text-center">{error}</p>}
-                {successMessage && <p className="bg-green-100 text-green-700 p-3 rounded-lg mb-4 text-center">{successMessage}</p>}
+                {error && <p className="bg-red-950/80 border border-red-800 text-red-200 p-3 rounded-lg mb-4 text-center">{error}</p>}
+                {successMessage && <p className="bg-emerald-950/80 border border-emerald-800 text-emerald-200 p-3 rounded-lg mb-4 text-center">{successMessage}</p>}
 
                 <form onSubmit={handleRegister} className="space-y-4">
                     <div>
-                        <label htmlFor="firstName-register" className="block text-sm font-semibold text-slate-700 mb-1">
-                            Hming (Full Name) <span className="text-red-500">*</span>
+                        <label htmlFor="firstName-register" className="block text-sm font-semibold text-slate-200 mb-1">
+                            Hming (Full Name) <span className="text-red-400">*</span>
                         </label>
                         <input
                             id="firstName-register"
@@ -114,19 +114,19 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({ onSwitchToLo
                             value={firstName}
                             onChange={(e) => setFirstName(e.target.value)}
                             placeholder="I hming ziak rawh"
-                            className="w-full px-4 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                            className="w-full px-4 py-3 bg-[#0e1f38] text-white placeholder-slate-400 border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
                             required
                         />
                     </div>
                     <div>
-                        <label htmlFor="upa-bial-register" className="block text-sm font-semibold text-slate-700 mb-1">
-                            Upa Bial <span className="text-red-500">*</span>
+                        <label htmlFor="upa-bial-register" className="block text-sm font-semibold text-slate-200 mb-1">
+                            Upa Bial <span className="text-red-400">*</span>
                         </label>
                         <select
                             id="upa-bial-register"
                             value={assignedBial}
                             onChange={(e) => setAssignedBial(e.target.value)}
-                            className="w-full px-4 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                            className="w-full px-4 py-3 bg-[#0e1f38] text-white border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
                             required
                             disabled={isLoadingBials}
                         >
@@ -137,8 +137,8 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({ onSwitchToLo
                         </select>
                     </div>
                     <div>
-                        <label htmlFor="email-register" className="block text-sm font-semibold text-slate-700 mb-1">
-                            Email Address <span className="text-red-500">*</span>
+                        <label htmlFor="email-register" className="block text-sm font-semibold text-slate-200 mb-1">
+                            Email Address <span className="text-red-400">*</span>
                         </label>
                         <input
                             id="email-register"
@@ -146,48 +146,48 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({ onSwitchToLo
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="example@gmail.com"
-                            className="w-full px-4 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                            className="w-full px-4 py-3 bg-[#0e1f38] text-white placeholder-slate-400 border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
                             required
                         />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label htmlFor="password-register" className="block text-sm font-semibold text-slate-700 mb-1">
-                                Password <span className="text-red-500">*</span>
+                            <label htmlFor="password-register" className="block text-sm font-semibold text-slate-200 mb-1">
+                                Password <span className="text-red-400">*</span>
                             </label>
                             <input
                                 id="password-register"
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full px-4 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                                className="w-full px-4 py-3 bg-[#0e1f38] text-white placeholder-slate-400 border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
                                 required
                             />
                         </div>
                         <div>
-                            <label htmlFor="confirm-password" className="block text-sm font-semibold text-slate-700 mb-1">
-                                Confirm <span className="text-red-500">*</span>
+                            <label htmlFor="confirm-password" className="block text-sm font-semibold text-slate-200 mb-1">
+                                Confirm <span className="text-red-400">*</span>
                             </label>
                             <input
                                 id="confirm-password"
                                 type="password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
-                                className="w-full px-4 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
+                                className="w-full px-4 py-3 bg-[#0e1f38] text-white placeholder-slate-400 border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition"
                                 required
                             />
                         </div>
                     </div>
                     <div className="pt-4">
-                        <button type="submit" disabled={isLoading || isLoadingBials} className="w-full bg-amber-600 text-white font-bold px-6 py-4 rounded-lg hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-all shadow-md disabled:bg-slate-400">
+                        <button type="submit" disabled={isLoading || isLoadingBials} className="w-full bg-amber-600 text-white font-bold px-6 py-4 rounded-lg hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#0a1628] focus:ring-amber-500 transition-all shadow-md disabled:bg-slate-700 disabled:text-slate-400">
                             {isLoading ? 'Registering...' : 'Register Now'}
                         </button>
                     </div>
                 </form>
 
-                <p className="text-center text-sm text-slate-500 mt-8">
+                <p className="text-center text-sm text-slate-300 mt-8">
                     Already have an account?{' '}
-                    <button onClick={onSwitchToLogin} className="font-semibold text-amber-600 hover:text-amber-700">
+                    <button onClick={onSwitchToLogin} className="font-semibold text-amber-400 hover:text-amber-300">
                         Sign in here
                     </button>
                 </p>

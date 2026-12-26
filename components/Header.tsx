@@ -14,7 +14,7 @@ export const Header: React.FC<HeaderProps> = ({ onLogoClick }) => {
         role="button"
         aria-label="Go to dashboard"
        >
-        <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight group-hover:text-slate-800 transition-colors">
+        <h1 className="text-3xl sm:text-4xl font-bold text-white tracking-tight group-hover:text-slate-200 transition-colors">
             Champhai Bethel Presbyterian Kohhran
         </h1>
       </div>
@@ -24,7 +24,7 @@ export const Header: React.FC<HeaderProps> = ({ onLogoClick }) => {
         className="mx-auto mt-6 h-24 w-auto cursor-pointer"
         onClick={onLogoClick}
       />
-      <p className="mt-4 text-2xl text-slate-700 font-semibold max-w-2xl mx-auto">
+      <p className="mt-4 text-2xl text-slate-200 font-semibold max-w-2xl mx-auto">
         Pathian Ram Thawhlawm
       </p>
     </header>

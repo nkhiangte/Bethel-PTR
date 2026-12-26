@@ -158,26 +158,26 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
     
     return (
         <div 
-            className="fixed inset-0 bg-slate-900 bg-opacity-50 z-50 flex justify-center items-center"
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex justify-center items-center"
             aria-modal="true"
             role="dialog"
             onClick={onClose}
         >
             <div 
-                className="bg-sky-50 rounded-2xl shadow-2xl w-full max-w-2xl m-4 p-8 transform transition-all max-h-[90vh] overflow-y-auto"
+                className="bg-[#0a1628] border border-slate-800 rounded-2xl shadow-2xl w-full max-w-2xl m-4 p-8 transform transition-all max-h-[90vh] overflow-y-auto text-white"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex justify-between items-start mb-6">
                     <div>
-                        <h2 className="text-2xl font-bold text-slate-800">Import Contributions</h2>
-                        <p className="text-slate-500">Bulk upload tithe data for {year} from an Excel file.</p>
+                        <h2 className="text-2xl font-bold text-white">Import Contributions</h2>
+                        <p className="text-slate-300">Bulk upload tithe data for {year} from an Excel file.</p>
                         {isYearLocked && (
-                            <p className="mt-2 text-sm text-amber-700">
+                            <p className="mt-2 text-sm text-amber-300">
                                 <span className="font-semibold">Note:</span> Importing contributions is disabled for this year as it is locked.
                             </p>
                         )}
                     </div>
-                    <button onClick={onClose} className="text-slate-400 hover:text-slate-700 transition-colors p-1" aria-label="Close modal">
+                    <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors p-1" aria-label="Close modal">
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                     </button>
                 </div>
@@ -187,16 +187,16 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {!selectedBial && (
                             <div>
-                                <label htmlFor="import-bial" className="block text-sm font-medium text-slate-700 mb-2">Upa Bial</label>
-                                <select id="import-bial" value={targetBial} onChange={e => setTargetBial(e.target.value)} className="w-full px-4 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none disabled:bg-slate-200 disabled:cursor-not-allowed" disabled={isTargetBialSelectDisabled}>
+                                <label htmlFor="import-bial" className="block text-sm font-medium text-slate-200 mb-2">Upa Bial</label>
+                                <select id="import-bial" value={targetBial} onChange={e => setTargetBial(e.target.value)} className="w-full px-4 py-3 bg-[#0e1f38] text-white border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed" disabled={isTargetBialSelectDisabled}>
                                     <option value="" disabled>Select a Bial</option>
                                     {upaBials.map(b => <option key={b} value={b}>{b}</option>)}
                                 </select>
                             </div>
                         )}
                         <div>
-                            <label htmlFor="import-month" className="block text-sm font-medium text-slate-700 mb-2">Month</label>
-                            <select id="import-month" value={targetMonth} onChange={e => setTargetMonth(e.target.value)} className="w-full px-4 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none disabled:bg-slate-200 disabled:cursor-not-allowed" disabled={isYearLocked}>
+                            <label htmlFor="import-month" className="block text-sm font-medium text-slate-200 mb-2">Month</label>
+                            <select id="import-month" value={targetMonth} onChange={e => setTargetMonth(e.target.value)} className="w-full px-4 py-3 bg-[#0e1f38] text-white border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed" disabled={isYearLocked}>
                                 <option value="" disabled>Select a Month</option>
                                 {MONTHS.map(m => <option key={m} value={m}>{m}</option>)}
                             </select>
@@ -205,23 +205,23 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                     
                     {/* Step 2: File Upload */}
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-2">Upload File</label>
-                        <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-300 border-dashed rounded-md">
+                        <label className="block text-sm font-medium text-slate-200 mb-2">Upload File</label>
+                        <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-slate-700 border-dashed rounded-md bg-[#081222]">
                            <div className="space-y-1 text-center">
                                 <ExcelIcon className="mx-auto h-12 w-12 text-slate-400" />
-                                <div className="flex text-sm text-slate-600">
-                                    <label htmlFor="file-upload" className="relative cursor-pointer bg-sky-50 rounded-md font-medium text-amber-600 hover:text-amber-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-amber-500 disabled:text-slate-500 disabled:cursor-not-allowed">
+                                <div className="flex text-sm text-slate-300">
+                                    <label htmlFor="file-upload" className="relative cursor-pointer rounded-md font-medium text-amber-400 hover:text-amber-300 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-amber-500 disabled:text-slate-500 disabled:cursor-not-allowed">
                                         <span>Upload a file</span>
                                         <input id="file-upload" name="file-upload" type="file" ref={fileInputRef} onChange={handleFileChange} accept=".xlsx, .xls, .csv" className="sr-only" disabled={isYearLocked}/>
                                     </label>
                                     <p className="pl-1">or drag and drop</p>
                                 </div>
-                                <p className="text-xs text-slate-500">XLSX, XLS, or CSV</p>
-                                {fileName && <p className="text-sm font-semibold text-green-700 pt-2">{fileName}</p>}
+                                <p className="text-xs text-slate-400">XLSX, XLS, or CSV</p>
+                                {fileName && <p className="text-sm font-semibold text-emerald-400 pt-2">{fileName}</p>}
                             </div>
                         </div>
-                         <div className="mt-4 text-xs text-slate-500 p-3 bg-sky-100 rounded-md border border-slate-200">
-                            <p className="font-bold">File Format Instructions:</p>
+                         <div className="mt-4 text-xs text-slate-300 p-3 bg-[#0e1f38] rounded-md border border-slate-700">
+                            <p className="font-bold text-white">File Format Instructions:</p>
                             <ul className="list-disc list-inside mt-1">
                                 <li>The first row must be a header row.</li>
                                 <li>Required columns: <strong>Chhungkua</strong>, <strong>Pathian Ram</strong>, <strong>Ramthar</strong>, <strong>Tualchhung</strong>.</li>
@@ -232,10 +232,10 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                     </div>
 
                     {/* Results & Errors */}
-                    {error && <div className="bg-red-100 text-red-700 p-3 rounded-lg text-center">{error}</div>}
+                    {error && <div className="bg-red-950/80 border border-red-800 text-red-200 p-3 rounded-lg text-center">{error}</div>}
                     {result && (
-                        <div className="bg-green-100 text-green-800 p-4 rounded-lg">
-                            <h3 className="font-bold">Import Complete!</h3>
+                        <div className="bg-emerald-950/80 border border-emerald-800 text-emerald-200 p-4 rounded-lg">
+                            <h3 className="font-bold text-white">Import Complete!</h3>
                             {result.updated > 0 && <p>{result.updated} existing families' contributions were updated.</p>}
                             {result.created > 0 && <p>{result.created} new families were created with their contributions.</p>}
                             {result.skipped > 0 && <p>{result.skipped} records were skipped.</p>}
@@ -251,11 +251,11 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                     )}
                     
                     {/* Actions */}
-                     <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-4 pt-4 border-t border-slate-200">
-                        <button type="button" onClick={onClose} className="w-full sm:w-auto bg-sky-100 text-slate-700 font-semibold px-6 py-3 rounded-lg hover:bg-slate-200 transition-all">
+                     <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-4 pt-4 border-t border-slate-800">
+                        <button type="button" onClick={onClose} className="w-full sm:w-auto bg-slate-800 text-white border border-slate-700 font-semibold px-6 py-3 rounded-lg hover:bg-slate-700 transition-all">
                             Close
                         </button>
-                        <button type="button" onClick={handleImportClick} disabled={!fileData || !targetMonth || !targetBial || isLoading || isYearLocked} className="w-full sm:w-auto flex items-center justify-center gap-2 bg-green-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-700 transition-all shadow-md disabled:bg-slate-400 disabled:cursor-not-allowed">
+                        <button type="button" onClick={handleImportClick} disabled={!fileData || !targetMonth || !targetBial || isLoading || isYearLocked} className="w-full sm:w-auto flex items-center justify-center gap-2 bg-green-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-700 transition-all shadow-md disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed">
                             {isLoading ? <><LoadingSpinner message='' className='p-0'/> <span>Importing...</span></> : 'Import Data'}
                         </button>
                     </div>

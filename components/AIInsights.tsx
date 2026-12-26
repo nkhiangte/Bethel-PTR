@@ -113,16 +113,16 @@ export const AIInsights: React.FC<AIInsightsProps> = ({ reportData, upaBials, pe
             )}
             {error && (
                  <div 
-                    className="fixed inset-0 bg-slate-900 bg-opacity-50 z-50 flex justify-center items-center"
+                    className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex justify-center items-center"
                     onClick={handleCloseModal}
                 >
                     <div 
-                        className="bg-red-50 p-6 rounded-lg shadow-lg text-center max-w-sm m-4"
+                        className="bg-[#0a1628] border border-red-800 p-6 rounded-lg shadow-2xl text-center max-w-sm m-4 text-white"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <h3 className="font-bold text-red-800">Error</h3>
-                        <p className="text-red-700 mt-2">{error}</p>
-                        <button onClick={handleCloseModal} className="mt-4 bg-red-600 text-white px-4 py-2 rounded-md">
+                        <h3 className="font-bold text-red-400">Error</h3>
+                        <p className="text-red-200 mt-2">{error}</p>
+                        <button onClick={handleCloseModal} className="mt-4 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md font-semibold">
                             Close
                         </button>
                     </div>

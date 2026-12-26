@@ -107,10 +107,10 @@ export const TitheTable: React.FC<TitheTableProps> = ({
   const isIndeterminate = selectedIds.size > 0 && selectedIds.size < families.length;
 
   return (
-    <div className="overflow-x-auto tithe-print-table">
+    <div className="overflow-x-auto tithe-print-table border border-slate-800 rounded-lg">
         {selectedIds.size > 0 && (
-            <div className="bg-amber-50 p-2 mb-2 rounded-md flex justify-between items-center border border-amber-200 no-print">
-                <span className="text-sm font-bold text-amber-800 ml-2">{selectedIds.size} families selected</span>
+            <div className="bg-amber-950/70 p-2 mb-2 rounded-md flex justify-between items-center border border-amber-700/60 no-print">
+                <span className="text-sm font-bold text-amber-200 ml-2">{selectedIds.size} families selected</span>
                 <button 
                     onClick={handleBulkDelete}
                     className="bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -120,8 +120,8 @@ export const TitheTable: React.FC<TitheTableProps> = ({
                 </button>
             </div>
         )}
-      <table className="min-w-full divide-y divide-slate-200">
-        <thead className="bg-sky-100">
+      <table className="min-w-full divide-y divide-slate-800">
+        <thead className="bg-[#0f223d]">
           <tr>
             <th scope="col" className="px-2 py-2 w-8 text-center no-print">
                 <input 
@@ -130,33 +130,33 @@ export const TitheTable: React.FC<TitheTableProps> = ({
                     ref={input => { if (input) input.indeterminate = isIndeterminate; }}
                     onChange={handleSelectAll}
                     disabled={isDataEntryLocked || families.length === 0}
-                    className="h-4 w-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded"
+                    className="h-4 w-4 text-amber-500 focus:ring-amber-500 border-slate-600 bg-slate-900 rounded"
                 />
             </th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-left text-sm font-bold text-slate-600 uppercase tracking-wider">
+            <th scope="col" className="px-2 py-2 sm:px-3 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
               S/N
             </th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-left text-sm font-bold text-slate-600 uppercase tracking-wider">
+            <th scope="col" className="px-2 py-2 sm:px-3 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
               Chhungkua
             </th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-right text-sm font-bold text-slate-600 uppercase tracking-wider">
+            <th scope="col" className="px-2 py-2 sm:px-3 text-right text-sm font-bold text-slate-200 uppercase tracking-wider">
               PTR
             </th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-right text-sm font-bold text-slate-600 uppercase tracking-wider">
+            <th scope="col" className="px-2 py-2 sm:px-3 text-right text-sm font-bold text-slate-200 uppercase tracking-wider">
               RT
             </th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-right text-sm font-bold text-slate-600 uppercase tracking-wider">
+            <th scope="col" className="px-2 py-2 sm:px-3 text-right text-sm font-bold text-slate-200 uppercase tracking-wider">
               TCH
             </th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-right text-sm font-bold text-slate-600 uppercase tracking-wider">
+            <th scope="col" className="px-2 py-2 sm:px-3 text-right text-sm font-bold text-slate-200 uppercase tracking-wider">
               Total
             </th>
-            <th scope="col" className="px-2 py-2 sm:px-3 text-center text-sm font-bold text-slate-600 uppercase tracking-wider no-print">
+            <th scope="col" className="px-2 py-2 sm:px-3 text-center text-sm font-bold text-slate-200 uppercase tracking-wider no-print">
               Actions
             </th>
           </tr>
         </thead>
-        <tbody className="bg-sky-50 divide-y divide-slate-200">
+        <tbody className="bg-[#081222] divide-y divide-slate-800">
           {isLoading ? (
             <tr>
                 <td colSpan={8}>
@@ -165,7 +165,7 @@ export const TitheTable: React.FC<TitheTableProps> = ({
             </tr>
           ) : families.length === 0 ? (
             <tr>
-                <td colSpan={8} className="px-2 py-10 sm:px-6 text-center text-slate-500">
+                <td colSpan={8} className="px-2 py-10 sm:px-6 text-center text-slate-400">
                     No families added yet. Please use the form above to add a family.
                 </td>
             </tr>
@@ -193,21 +193,21 @@ export const TitheTable: React.FC<TitheTableProps> = ({
             ))
           )}
         </tbody>
-        <tfoot className="bg-sky-200 divide-y divide-slate-300">
+        <tfoot className="bg-[#12294a] divide-y divide-slate-700">
             <tr>
-                <td className="px-2 py-3 sm:px-3 text-left text-sm font-semibold text-slate-800" colSpan={3}>
+                <td className="px-2 py-3 sm:px-3 text-left text-sm font-semibold text-slate-200" colSpan={3}>
                     Thawhlawm pe zat / Chhungkaw zat
                 </td>
-                <td className="px-2 py-3 sm:px-3 text-right text-sm font-bold text-slate-800" colSpan={5}>
+                <td className="px-2 py-3 sm:px-3 text-right text-sm font-bold text-white tabular-nums" colSpan={5}>
                     {payingFamiliesCount} / {families.length}
                 </td>
             </tr>
             <tr>
-                <td className="px-2 py-4 sm:px-3 text-left text-sm font-bold text-black uppercase" colSpan={3}>Grand Total</td>
-                <td className="px-2 py-4 sm:px-3 text-right text-sm font-bold text-black">{formatCurrency(totals.pathianRam)}</td>
-                <td className="px-2 py-4 sm:px-3 text-right text-sm font-bold text-black">{formatCurrency(totals.ramthar)}</td>
-                <td className="px-2 py-4 sm:px-3 text-right text-sm font-bold text-black">{formatCurrency(totals.tualchhung)}</td>
-                <td className="px-2 py-4 sm:px-3 text-right text-sm font-extrabold text-black">{formatCurrency(totals.grandTotal)}</td>
+                <td className="px-2 py-4 sm:px-3 text-left text-sm font-bold text-white uppercase" colSpan={3}>Grand Total</td>
+                <td className="px-2 py-4 sm:px-3 text-right text-sm font-bold text-white tabular-nums">{formatCurrency(totals.pathianRam)}</td>
+                <td className="px-2 py-4 sm:px-3 text-right text-sm font-bold text-white tabular-nums">{formatCurrency(totals.ramthar)}</td>
+                <td className="px-2 py-4 sm:px-3 text-right text-sm font-bold text-white tabular-nums">{formatCurrency(totals.tualchhung)}</td>
+                <td className="px-2 py-4 sm:px-3 text-right text-sm font-extrabold text-amber-400 tabular-nums">{formatCurrency(totals.grandTotal)}</td>
                 <td className="px-2 py-4 sm:px-3 no-print"></td>
             </tr>
         </tfoot>

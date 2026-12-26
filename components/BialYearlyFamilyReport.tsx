@@ -12,6 +12,7 @@ interface BialYearlyFamilyReportProps {
     upaBial: string;
     onBack: () => void;
     onGoToDashboard: () => void;
+    onViewFamilyReport?: (family: { id: string; name: string }) => void;
 }
 
 const formatCurrency = (value: number) => {
@@ -37,7 +38,7 @@ const ExportIcon: React.FC<{className?: string}> = ({ className }) => (
 );
 
 
-export const BialYearlyFamilyReport: React.FC<BialYearlyFamilyReportProps> = ({ year, upaBial, onBack, onGoToDashboard }) => {
+export const BialYearlyFamilyReport: React.FC<BialYearlyFamilyReportProps> = ({ year, upaBial, onBack, onGoToDashboard, onViewFamilyReport }) => {
     const [families, setFamilies] = useState<YearlyFamilyTotal[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -160,21 +161,21 @@ export const BialYearlyFamilyReport: React.FC<BialYearlyFamilyReportProps> = ({ 
 
 
     if (isLoading) return <LoadingSpinner message="Generating Bial Yearly Report..." />;
-    if (error) return <div className="text-center p-8 bg-red-100 text-red-700 rounded-lg">{error}</div>;
+    if (error) return <div className="text-center p-8 bg-red-950/80 text-red-200 border border-red-800 rounded-lg">{error}</div>;
 
     return (
         <div className="printable-area">
             <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center mb-6 gap-4">
                  <div>
-                    <h2 className="text-2xl font-bold text-slate-800">Yearly Report for {upaBial}</h2>
-                    <p className="text-slate-600">
+                    <h2 className="text-2xl font-bold text-white">Yearly Report for {upaBial}</h2>
+                    <p className="text-slate-300">
                         Summary of family contributions for the year {year}
                     </p>
                 </div>
                  <div className="flex flex-wrap gap-2 sm:gap-4 no-print items-center">
                     <button
                         onClick={onGoToDashboard}
-                        className="flex items-center gap-2 bg-slate-200 text-slate-800 font-semibold px-4 py-2 rounded-lg hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400 transition-all text-sm"
+                        className="flex items-center gap-2 bg-slate-800 text-white border border-slate-700 font-semibold px-4 py-2 rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-slate-500 transition-all text-sm"
                     >
                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                           <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
@@ -183,12 +184,12 @@ export const BialYearlyFamilyReport: React.FC<BialYearlyFamilyReportProps> = ({ 
                     </button>
                     <button
                         onClick={onBack}
-                        className="bg-slate-200 text-slate-800 font-semibold px-4 py-2 rounded-lg hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400 transition-all text-sm"
+                        className="bg-slate-800 text-white border border-slate-700 font-semibold px-4 py-2 rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-slate-500 transition-all text-sm"
                     >
                         &larr; Back
                     </button>
                     
-                    <div className="h-6 w-px bg-slate-300 mx-2 hidden sm:block"></div>
+                    <div className="h-6 w-px bg-slate-700 mx-2 hidden sm:block"></div>
                     
                     <button onClick={handleExportExcel} className="flex items-center gap-2 bg-emerald-600 text-white px-3 py-2 rounded-lg hover:bg-emerald-700 text-sm font-semibold shadow-sm transition-all" title="Export to Excel">
                         <ExportIcon className="w-4 h-4" />
@@ -204,43 +205,56 @@ export const BialYearlyFamilyReport: React.FC<BialYearlyFamilyReportProps> = ({ 
                     </button>
                  </div>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border border-slate-800">
                 {families.length === 0 ? (
-                    <div className="text-center p-8 text-slate-500">No data available for this Bial for the selected year.</div>
+                    <div className="text-center p-8 text-slate-300 bg-[#081222]">No data available for this Bial for the selected year.</div>
                 ) : (
-                    <table className="min-w-full divide-y divide-slate-200 border border-slate-200">
-                        <thead className="bg-sky-100">
+                    <table className="min-w-full divide-y divide-slate-800">
+                        <thead className="bg-[#0f223d]">
                             <tr>
-                                <th scope="col" className="px-2 py-3 sm:px-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">S/N</th>
-                                <th scope="col" className="px-2 py-3 sm:px-4 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Chhungkua</th>
-                                <th scope="col" className="px-2 py-3 sm:px-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Pathian Ram</th>
-                                <th scope="col" className="px-2 py-3 sm:px-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Ramthar</th>
-                                <th scope="col" className="px-2 py-3 sm:px-4 text-right text-xs font-bold text-slate-600 uppercase tracking-wider">Tualchhung</th>
-                                <th scope="col" className="px-2 py-3 sm:px-4 text-right text-xs font-bold text-slate-800 uppercase tracking-wider">Total</th>
+                                <th scope="col" className="px-2 py-3 sm:px-4 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">S/N</th>
+                                <th scope="col" className="px-2 py-3 sm:px-4 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">Chhungkua</th>
+                                <th scope="col" className="px-2 py-3 sm:px-4 text-right text-xs font-bold text-slate-200 uppercase tracking-wider">Pathian Ram</th>
+                                <th scope="col" className="px-2 py-3 sm:px-4 text-right text-xs font-bold text-slate-200 uppercase tracking-wider">Ramthar</th>
+                                <th scope="col" className="px-2 py-3 sm:px-4 text-right text-xs font-bold text-slate-200 uppercase tracking-wider">Tualchhung</th>
+                                <th scope="col" className="px-2 py-3 sm:px-4 text-right text-xs font-bold text-white uppercase tracking-wider">Total</th>
                             </tr>
                         </thead>
-                        <tbody className="bg-sky-50 divide-y divide-slate-200">
+                        <tbody className="bg-[#081222] divide-y divide-slate-800">
                             {families.map(family => {
                                 const total = family.tithe.pathianRam + family.tithe.ramthar + family.tithe.tualchhung;
                                 return (
-                                    <tr key={family.id} className="hover:bg-sky-100/50">
-                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-600">{family.ipSerialNo ?? <span className="text-slate-400 italic">N/A</span>}</td>
-                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm font-semibold text-slate-800">{family.name}</td>
-                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-700 text-right">{formatCurrency(family.tithe.pathianRam)}</td>
-                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-700 text-right">{formatCurrency(family.tithe.ramthar)}</td>
-                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-700 text-right">{formatCurrency(family.tithe.tualchhung)}</td>
-                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm font-bold text-slate-900 text-right">{formatCurrency(total)}</td>
+                                    <tr key={family.id} className="hover:bg-[#102442]">
+                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-300 tabular-nums">{family.ipSerialNo ?? <span className="text-slate-500 italic">N/A</span>}</td>
+                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm font-semibold text-white">
+                                            {onViewFamilyReport ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => onViewFamilyReport({ id: family.id, name: family.name })}
+                                                    className="text-left font-semibold text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                                                    title={`View & export ${year} contributions for ${family.name}`}
+                                                >
+                                                    {family.name}
+                                                </button>
+                                            ) : (
+                                                family.name
+                                            )}
+                                        </td>
+                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-200 text-right tabular-nums">{formatCurrency(family.tithe.pathianRam)}</td>
+                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-200 text-right tabular-nums">{formatCurrency(family.tithe.ramthar)}</td>
+                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-200 text-right tabular-nums">{formatCurrency(family.tithe.tualchhung)}</td>
+                                        <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm font-bold text-white text-right tabular-nums">{formatCurrency(total)}</td>
                                     </tr>
                                 );
                             })}
                         </tbody>
-                        <tfoot className="bg-sky-200">
+                        <tfoot className="bg-[#12294a]">
                              <tr>
-                                <td className="px-2 py-4 sm:px-4 text-left text-sm font-extrabold text-slate-900 uppercase" colSpan={2}>Grand Total</td>
-                                <td className="px-2 py-4 sm:px-4 whitespace-nowrap text-sm font-bold text-slate-900 text-right">{formatCurrency(totals.pathianRam)}</td>
-                                <td className="px-2 py-4 sm:px-4 whitespace-nowrap text-sm font-bold text-slate-900 text-right">{formatCurrency(totals.ramthar)}</td>
-                                <td className="px-2 py-4 sm:px-4 whitespace-nowrap text-sm font-bold text-slate-900 text-right">{formatCurrency(totals.tualchhung)}</td>
-                                <td className="px-2 py-4 sm:px-4 whitespace-nowrap text-sm font-black text-amber-700 text-right">{formatCurrency(totals.grandTotal)}</td>
+                                <td className="px-2 py-4 sm:px-4 text-left text-sm font-extrabold text-white uppercase" colSpan={2}>Grand Total</td>
+                                <td className="px-2 py-4 sm:px-4 whitespace-nowrap text-sm font-bold text-white text-right tabular-nums">{formatCurrency(totals.pathianRam)}</td>
+                                <td className="px-2 py-4 sm:px-4 whitespace-nowrap text-sm font-bold text-white text-right tabular-nums">{formatCurrency(totals.ramthar)}</td>
+                                <td className="px-2 py-4 sm:px-4 whitespace-nowrap text-sm font-bold text-white text-right tabular-nums">{formatCurrency(totals.tualchhung)}</td>
+                                <td className="px-2 py-4 sm:px-4 whitespace-nowrap text-sm font-black text-amber-400 text-right tabular-nums">{formatCurrency(totals.grandTotal)}</td>
                             </tr>
                         </tfoot>
                     </table>

@@ -1,15 +1,27 @@
-
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import * as api from '../api.ts';
 import type { Family } from '../types.ts';
 import { LoadingSpinner } from './LoadingSpinner.tsx';
 import { SearchBar } from './SearchBar.tsx';
-import { useDebounce } from '../hooks/useDebounce.ts'; // Assuming a useDebounce hook exists or will be added
+import { useDebounce } from '../hooks/useDebounce.ts';
+import { exportFamilyYearlyExcel, exportFamilyYearlyPdf } from '../utils/familyExport.ts';
 
 // --- Icons ---
 const ReportIcon: React.FC<{className?: string}> = ({ className }) => (
     <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="currentColor">
         <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zM16 18H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+    </svg>
+);
+
+const ExportIcon: React.FC<{className?: string}> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zM13 12.67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2v9.67z"/>
+    </svg>
+);
+
+const PdfIcon: React.FC<{className?: string}> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8.5 7.5c0 .83-.67 1.5-1.5 1.5H9v2H7.5V7H10c.83 0 1.5.67 1.5 1.5v1zm5 2c0 .83-.67 1.5-1.5 1.5h-2.5V7H15c.83 0 1.5.67 1.5 1.5v3zm-6.5-2H9v1.5h.5c.28 0 .5-.22.5-.5v-.5zm5 0h-1.5v1.5H15v-1c0-.28-.22-.5-.5zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z"/>
     </svg>
 );
 
@@ -51,31 +63,42 @@ const CancelIcon: React.FC<{className?: string}> = ({ className }) => (
 interface AllFamiliesManagementProps {
     onBack: () => void;
     onGoToDashboard: () => void;
-    upaBials: string[]; // For transfer modal
-    currentYear: number; // For viewing family report
-    onOpenTransferModal: (family: Family) => void; // Function to open the transfer modal
+    upaBials: string[];
+    currentYear: number;
+    years?: number[];
+    onOpenTransferModal: (family: Family) => void;
+    onViewFamilyReport: (family: { id: string; name: string }, year: number) => void;
 }
 
 export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({ 
     onBack, 
     onGoToDashboard, 
-    upaBials, 
+    upaBials: _upaBials, 
     currentYear,
-    onOpenTransferModal 
+    years,
+    onOpenTransferModal,
+    onViewFamilyReport,
 }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [families, setFamilies] = useState<Family[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [exportingKey, setExportingKey] = useState<string | null>(null);
+
+    const [selectedReportYear, setSelectedReportYear] = useState<number>(currentYear);
 
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editedName, setEditedName] = useState('');
     const [editedSerial, setEditedSerial] = useState('');
 
-    const [sortBy, setSortBy] = useState<'name' | 'serial' | null>('serial'); // Default sort
+    const [sortBy, setSortBy] = useState<'name' | 'serial' | null>('serial');
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
 
-    // Debounce the search term to avoid excessive API calls
+    const yearOptions = useMemo(() => {
+        if (years && years.length > 0) return years;
+        return Array.from({ length: 11 }, (_, i) => currentYear - 5 + i);
+    }, [years, currentYear]);
+
     const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
     const fetchData = useCallback(async () => {
@@ -84,7 +107,7 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
         try {
             const fetchedFamilies = await api.searchAllFamilies(debouncedSearchTerm);
             setFamilies(fetchedFamilies);
-        } catch (e: any) {
+        } catch (e: unknown) {
             setError('Failed to fetch families. You may not have the required permissions.');
             console.error(e);
         } finally {
@@ -101,12 +124,12 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
             setSortOrder(prev => (prev === 'asc' ? 'desc' : 'asc'));
         } else {
             setSortBy(criteria);
-            setSortOrder('asc'); // Default to ascending when changing criteria
+            setSortOrder('asc');
         }
     };
 
     const sortedFamilies = useMemo(() => {
-        let currentFamilies = [...families]; // Create a mutable copy
+        const currentFamilies = [...families];
 
         if (sortBy === 'name') {
             currentFamilies.sort((a, b) => {
@@ -118,13 +141,12 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
             });
         } else if (sortBy === 'serial') {
             currentFamilies.sort((a, b) => {
-                const serialA = a.ipSerialNo ?? Infinity; // Treat null serial numbers as largest
+                const serialA = a.ipSerialNo ?? Infinity;
                 const serialB = b.ipSerialNo ?? Infinity;
 
                 if (serialA !== serialB) {
                     return sortOrder === 'asc' ? serialA - serialB : serialB - serialA;
                 }
-                // Tie-breaker: sort by name if serial numbers are the same (or both null)
                 const nameA = a.name.toLowerCase();
                 const nameB = b.name.toLowerCase();
                 if (nameA < nameB) return sortOrder === 'asc' ? -1 : 1;
@@ -136,16 +158,26 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
     }, [families, sortBy, sortOrder]);
 
     const handleViewFamilyReport = (familyId: string, familyName: string) => {
-        // This will navigate to the FamilyYearlyReport view in App.tsx
-        // You might need to update App.tsx to handle changing the view and passing props appropriately.
-        // For now, we'll just log it. A proper implementation would use `setView('familyReport')` in App.tsx
-        // along with setting familyForReport state.
-        console.log(`Viewing yearly report for ${familyName} (ID: ${familyId}) for year ${currentYear}`);
-        // To integrate fully, App.tsx would need a function like onViewFamilyReport to be passed down.
-        // For example: onNavigateToFamilyReport({ id: familyId, name: familyName }, currentYear);
-        // For now, we'll call onBack and expect the parent to handle it if it supports that.
-        // Or, more directly, App.tsx needs to expose a way to set the familyForReport and view states.
-        alert(`Functionality to view report for ${familyName} needs to be implemented. (Current Year: ${currentYear})`);
+        onViewFamilyReport({ id: familyId, name: familyName }, selectedReportYear);
+    };
+
+    const handleQuickExport = async (family: Family, format: 'excel' | 'pdf') => {
+        const key = `${family.id}_${format}`;
+        setExportingKey(key);
+        setError(null);
+        try {
+            const { data, familyInfo } = await api.fetchFamilyYearlyData(selectedReportYear, family.id);
+            if (format === 'excel') {
+                exportFamilyYearlyExcel(familyInfo, selectedReportYear, data);
+            } else {
+                exportFamilyYearlyPdf(familyInfo, selectedReportYear, data);
+            }
+        } catch (e: unknown) {
+            console.error(e);
+            setError(`Failed to export ${selectedReportYear} contributions for ${family.name}.`);
+        } finally {
+            setExportingKey(null);
+        }
     };
 
     const handleUnassignFamily = async (familyId: string, familyName: string) => {
@@ -154,9 +186,10 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
             setError(null);
             try {
                 await api.unassignFamilyFromBial(familyId);
-                fetchData(); // Refresh the list
-            } catch (e: any) {
-                setError(e.message || 'Failed to unassign family.');
+                fetchData();
+            } catch (e: unknown) {
+                const message = e instanceof Error ? e.message : 'Failed to unassign family.';
+                setError(message);
                 console.error(e);
             } finally {
                 setIsLoading(false);
@@ -179,17 +212,18 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
     const handleSaveEdit = async (familyId: string) => {
         const trimmedName = editedName.trim();
         if (!trimmedName) {
-            alert("Name cannot be empty.");
+            setError('Family name cannot be empty.');
             return;
         }
 
         const newSerial = editedSerial.trim() === '' ? null : parseInt(editedSerial, 10);
         if (isNaN(newSerial as number) && newSerial !== null) {
-            alert("Serial must be a valid number.");
+            setError('Serial number must be a valid number.');
             return;
         }
 
         setIsLoading(true);
+        setError(null);
         try {
             await api.updateFamilyDetails(familyId, {
                 name: trimmedName,
@@ -197,7 +231,7 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
             });
             setEditingId(null);
             fetchData();
-        } catch (e: any) {
+        } catch {
             setError("Failed to update family details.");
         } finally {
             setIsLoading(false);
@@ -208,13 +242,13 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
         <div>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-800">Manage All Families</h2>
-                    <p className="text-slate-600">Search and manage all families across all Upa Bials.</p>
+                    <h2 className="text-2xl font-bold text-white">Manage All Families</h2>
+                    <p className="text-slate-300">Search families across all Upa Bials, or click any family name to view and export their yearly contributions.</p>
                 </div>
-                 <div className="flex flex-wrap gap-4">
+                 <div className="flex flex-wrap gap-3">
                      <button
                         onClick={onGoToDashboard}
-                        className="flex items-center gap-2 bg-slate-200 text-slate-800 font-semibold px-4 py-3 rounded-lg hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400 transition-all"
+                        className="flex items-center gap-2 bg-slate-800 text-white border border-slate-700 font-semibold px-4 py-2.5 rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-slate-500 transition-colors whitespace-nowrap shrink-0"
                     >
                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                           <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
@@ -223,7 +257,7 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                     </button>
                     <button
                         onClick={onBack}
-                        className="bg-slate-200 text-slate-800 font-semibold px-6 py-3 rounded-lg hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400 transition-all"
+                        className="bg-slate-800 text-white border border-slate-700 font-semibold px-5 py-2.5 rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-slate-500 transition-colors whitespace-nowrap shrink-0"
                     >
                         &larr; Back
                     </button>
@@ -234,87 +268,111 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                 <SearchBar searchTerm={searchTerm} onSearchTermChange={setSearchTerm} />
             </div>
 
-            <div className="flex flex-wrap gap-2 mb-4">
-                <button
-                    onClick={() => handleSort('serial')}
-                    className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-semibold transition-colors
-                                ${sortBy === 'serial' ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'}`}
-                >
-                    Sort by S/N
-                    {sortBy === 'serial' && (sortOrder === 'asc' ? ' ↑' : ' ↓')}
-                </button>
-                <button
-                    onClick={() => handleSort('name')}
-                    className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-semibold transition-colors
-                                ${sortBy === 'name' ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-800 hover:bg-slate-300'}`}
-                >
-                    Sort by Name
-                    {sortBy === 'name' && (sortOrder === 'asc' ? ' ↑' : ' ↓')}
-                </button>
-            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        onClick={() => handleSort('serial')}
+                        className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap shrink-0
+                                    ${sortBy === 'serial' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white border border-slate-700 hover:bg-slate-700'}`}
+                    >
+                        Sort by S/N
+                        {sortBy === 'serial' && (sortOrder === 'asc' ? ' ↑' : ' ↓')}
+                    </button>
+                    <button
+                        onClick={() => handleSort('name')}
+                        className={`flex items-center gap-1 px-4 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap shrink-0
+                                    ${sortBy === 'name' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white border border-slate-700 hover:bg-slate-700'}`}
+                    >
+                        Sort by Name
+                        {sortBy === 'name' && (sortOrder === 'asc' ? ' ↑' : ' ↓')}
+                    </button>
+                </div>
 
+                <div className="flex items-center gap-2">
+                    <label htmlFor="all-families-export-year" className="text-sm font-semibold text-slate-200 whitespace-nowrap">
+                        Contribution Year
+                    </label>
+                    <select
+                        id="all-families-export-year"
+                        value={selectedReportYear}
+                        onChange={(e) => setSelectedReportYear(parseInt(e.target.value, 10))}
+                        className="px-3 py-2 text-sm font-semibold text-white bg-[#0e1f38] border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none"
+                    >
+                        {yearOptions.map(yr => (
+                            <option key={yr} value={yr}>{yr}</option>
+                        ))}
+                    </select>
+                </div>
+            </div>
 
             {isLoading ? <LoadingSpinner message="Searching families..." /> :
             <>
-                {error && <div className="text-center p-4 mb-4 bg-red-100 text-red-700 rounded-lg">{error}</div>}
+                {error && <div className="text-center p-4 mb-4 bg-red-950/80 text-red-200 rounded-lg border border-red-800">{error}</div>}
                 
                 {sortedFamilies.length === 0 ? (
-                    <div className="text-center p-8 text-slate-500">No families found matching your search.</div>
+                    <div className="text-center p-8 text-slate-300">No families found matching your search.</div>
                 ) : (
-                    <div className="bg-sky-50 rounded-lg shadow-md overflow-hidden border border-slate-200">
+                    <div className="bg-[#0a1628] rounded-lg shadow-md overflow-hidden border border-slate-800">
                         <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-slate-200">
-                                <thead className="bg-sky-100">
+                            <table className="min-w-full divide-y divide-slate-800">
+                                <thead className="bg-[#0f223d]">
                                     <tr>
-                                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">S/N</th>
-                                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Chhungkua</th>
-                                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider">Current Upa Bial</th>
-                                        <th scope="col" className="px-4 py-3 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">Actions</th>
+                                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">S/N</th>
+                                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">Chhungkua</th>
+                                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">Current Upa Bial</th>
+                                        <th scope="col" className="px-4 py-3 text-center text-xs font-bold text-slate-200 uppercase tracking-wider">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody className="bg-sky-50 divide-y divide-slate-200">
+                                <tbody className="bg-[#081222] divide-y divide-slate-800">
                                     {sortedFamilies.map(family => (
-                                        <tr key={family.id} className="hover:bg-sky-100 transition-colors duration-150">
-                                            <td className="px-4 py-3 whitespace-nowrap text-sm text-slate-600">
+                                        <tr key={family.id} className="hover:bg-[#102442] transition-colors duration-150">
+                                            <td className="px-4 py-3 whitespace-nowrap text-sm text-slate-300 tabular-nums">
                                                 {editingId === family.id ? (
                                                     <input 
                                                         type="text" 
                                                         value={editedSerial} 
                                                         onChange={(e) => setEditedSerial(e.target.value.replace(/[^0-9]/g, ''))}
-                                                        className="w-20 bg-white border border-slate-300 rounded px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
+                                                        className="w-20 bg-[#0e1f38] text-white border border-slate-600 rounded px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
                                                         placeholder="N/A"
                                                     />
                                                 ) : (
-                                                    family.ipSerialNo ?? <span className="text-slate-400 italic">N/A</span>
+                                                    family.ipSerialNo ?? <span className="text-slate-500 italic">N/A</span>
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-slate-800">
+                                            <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-white">
                                                 {editingId === family.id ? (
                                                     <input 
                                                         type="text" 
                                                         value={editedName} 
                                                         onChange={(e) => setEditedName(e.target.value)}
-                                                        className="w-full max-w-xs bg-white border border-slate-300 rounded px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
+                                                        className="w-full max-w-xs bg-[#0e1f38] text-white border border-slate-600 rounded px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
                                                     />
                                                 ) : (
-                                                    family.name
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleViewFamilyReport(family.id, family.name)}
+                                                        className="text-left font-semibold text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                                                        title={`View & export ${family.name}'s ${selectedReportYear} contributions`}
+                                                    >
+                                                        {family.name}
+                                                    </button>
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3 whitespace-nowrap text-sm text-slate-700">{family.currentBial || <span className="text-slate-400 italic">Not Assigned</span>}</td>
+                                            <td className="px-4 py-3 whitespace-nowrap text-sm text-slate-200">{family.currentBial || <span className="text-slate-500 italic">Not Assigned</span>}</td>
                                             <td className="px-4 py-3 whitespace-nowrap text-center text-sm font-medium">
-                                                <div className="flex items-center justify-center gap-2">
+                                                <div className="flex items-center justify-center gap-1.5">
                                                     {editingId === family.id ? (
                                                         <>
                                                             <button 
                                                                 onClick={() => handleSaveEdit(family.id)} 
-                                                                className="p-2 text-green-600 hover:bg-green-100 rounded-full transition-colors" 
+                                                                className="p-2 text-emerald-400 hover:bg-emerald-950/80 rounded-full transition-colors" 
                                                                 title="Save Changes"
                                                             >
                                                                 <SaveIcon className="w-5 h-5" />
                                                             </button>
                                                             <button 
                                                                 onClick={handleCancelEdit} 
-                                                                className="p-2 text-red-600 hover:bg-red-100 rounded-full transition-colors" 
+                                                                className="p-2 text-rose-400 hover:bg-rose-950/80 rounded-full transition-colors" 
                                                                 title="Cancel Edit"
                                                             >
                                                                 <CancelIcon className="w-5 h-5" />
@@ -324,31 +382,50 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                                                         <>
                                                             <button 
                                                                 onClick={() => handleViewFamilyReport(family.id, family.name)} 
-                                                                className="p-2 text-slate-600 hover:bg-slate-100 rounded-full transition-colors" 
-                                                                title="View Yearly Report"
+                                                                className="p-2 text-slate-200 hover:bg-slate-800 rounded-full transition-colors" 
+                                                                title={`View & Export ${selectedReportYear} Report`}
+                                                                aria-label={`View yearly report for ${family.name}`}
                                                             >
                                                                 <ReportIcon className="w-5 h-5" />
                                                             </button>
                                                             <button 
+                                                                onClick={() => handleQuickExport(family, 'excel')}
+                                                                disabled={exportingKey === `${family.id}_excel`}
+                                                                className="p-2 text-emerald-400 hover:bg-emerald-950/80 rounded-full transition-colors disabled:opacity-50" 
+                                                                title={`Export ${selectedReportYear} Excel for ${family.name}`}
+                                                                aria-label={`Export ${selectedReportYear} Excel for ${family.name}`}
+                                                            >
+                                                                <ExportIcon className="w-5 h-5" />
+                                                            </button>
+                                                            <button 
+                                                                onClick={() => handleQuickExport(family, 'pdf')}
+                                                                disabled={exportingKey === `${family.id}_pdf`}
+                                                                className="p-2 text-rose-400 hover:bg-rose-950/80 rounded-full transition-colors disabled:opacity-50" 
+                                                                title={`Export ${selectedReportYear} PDF for ${family.name}`}
+                                                                aria-label={`Export ${selectedReportYear} PDF for ${family.name}`}
+                                                            >
+                                                                <PdfIcon className="w-5 h-5" />
+                                                            </button>
+                                                            <button 
                                                                 onClick={() => handleEditClick(family)} 
-                                                                className="p-2 text-amber-600 hover:bg-amber-100 rounded-full transition-colors" 
+                                                                className="p-2 text-amber-400 hover:bg-amber-950/80 rounded-full transition-colors" 
                                                                 title="Edit Family Info"
                                                             >
                                                                 <EditIcon className="w-5 h-5" />
                                                             </button>
                                                             <button 
                                                                 onClick={() => onOpenTransferModal(family)} 
-                                                                className="p-2 text-cyan-600 hover:bg-cyan-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed" 
+                                                                className="p-2 text-cyan-400 hover:bg-cyan-950/80 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed" 
                                                                 title="Transfer Family"
-                                                                disabled={!family.currentBial} // Only allow transfer if currently assigned
+                                                                disabled={!family.currentBial}
                                                             >
                                                                 <TransferIcon className="w-5 h-5" />
                                                             </button>
                                                             <button 
                                                                 onClick={() => handleUnassignFamily(family.id, family.name)} 
-                                                                className="p-2 text-rose-600 hover:bg-rose-100 rounded-full transition-colors" 
+                                                                className="p-2 text-rose-400 hover:bg-rose-950/80 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed" 
                                                                 title="Unassign Family from Bial"
-                                                                disabled={!family.currentBial} // Only allow unassign if currently assigned
+                                                                disabled={!family.currentBial}
                                                             >
                                                                 <UnassignIcon className="w-5 h-5" />
                                                             </button>

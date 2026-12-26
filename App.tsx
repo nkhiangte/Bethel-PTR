@@ -89,7 +89,12 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
   
   const [familyForModal, setFamilyForModal] = useState<FamilyWithTithe | null>(null);
   const [familyToTransfer, setFamilyToTransfer] = useState<Family | null>(null); 
-  const [familyForReport, setFamilyForReport] = useState<{id: string; name: string} | null>(null);
+  const [familyForReport, setFamilyForReport] = useState<{
+    id: string;
+    name: string;
+    year: number;
+    returnView: 'entry' | 'allFamiliesManagement' | 'bialYearlyReport';
+  } | null>(null);
   
   // View state: fallback to 'entry' if stored view depends on missing transient data (like reports)
   const [view, setView] = useState<'entry' | 'report' | 'yearlyReport' | 'familyReport' | 'bialYearlyReport' | 'userManagement' | 'upaBialSettings' | 'allFamiliesManagement'>(() => {
@@ -471,11 +476,49 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
   const renderContent = () => {
     if (view === 'report' && monthlyReportData) return <AggregateReport data={monthlyReportData} upaBials={upaBials} month={selectedMonth!} year={selectedYear!} onBack={() => setView('entry')} onGoToDashboard={clearSelections} />;
     if (view === 'yearlyReport' && yearlyReportData) return <YearlyReport data={yearlyReportData} upaBials={upaBials} year={selectedYear!} onBack={() => setView('entry')} onGoToDashboard={clearSelections} />;
-    if (view === 'familyReport' && familyForReport) return <FamilyYearlyReport familyId={familyForReport.id} year={selectedYear!} onBack={() => setView('entry')} onGoToDashboard={clearSelections} />;
-    if (view === 'bialYearlyReport') return <BialYearlyFamilyReport year={selectedYear!} upaBial={selectedUpaBial!} onBack={() => setView('entry')} onGoToDashboard={clearSelections} />;
+    if (view === 'familyReport' && familyForReport) {
+      return (
+        <FamilyYearlyReport
+          familyId={familyForReport.id}
+          year={familyForReport.year}
+          availableYears={YEARS}
+          onBack={() => setView(familyForReport.returnView)}
+          onGoToDashboard={clearSelections}
+        />
+      );
+    }
+    if (view === 'bialYearlyReport') {
+      return (
+        <BialYearlyFamilyReport
+          year={selectedYear!}
+          upaBial={selectedUpaBial!}
+          onBack={() => setView('entry')}
+          onGoToDashboard={clearSelections}
+          onViewFamilyReport={(f) => {
+            setFamilyForReport({ ...f, year: selectedYear || currentYear, returnView: 'bialYearlyReport' });
+            setView('familyReport');
+          }}
+        />
+      );
+    }
     if (view === 'userManagement') return <UserManagement currentUser={user} upaBials={currentYearBials} onBack={() => setView('entry')} onGoToDashboard={clearSelections} />;
     if (view === 'upaBialSettings') return <UpaBialSettings onBack={() => setView('entry')} onGoToDashboard={clearSelections} currentYear={currentYear} years={YEARS} />;
-    if (view === 'allFamiliesManagement') return <AllFamiliesManagement onBack={() => setView('entry')} onGoToDashboard={clearSelections} upaBials={currentYearBials} currentYear={currentYear} onOpenTransferModal={setFamilyToTransfer} />;
+    if (view === 'allFamiliesManagement') {
+      return (
+        <AllFamiliesManagement
+          onBack={() => setView('entry')}
+          onGoToDashboard={clearSelections}
+          upaBials={currentYearBials}
+          currentYear={selectedYear || currentYear}
+          years={YEARS}
+          onOpenTransferModal={setFamilyToTransfer}
+          onViewFamilyReport={(f, reportYear) => {
+            setFamilyForReport({ ...f, year: reportYear, returnView: 'allFamiliesManagement' });
+            setView('familyReport');
+          }}
+        />
+      );
+    }
 
     if (!selectedYear) return <YearSelection years={YEARS} onSelectYear={setSelectedYear} />;
     if (isAdmin && !selectedUpaBial) return <UpaBialSelection upaBials={upaBials} onSelectBial={setSelectedUpaBial} onBack={() => setSelectedYear(null)} onGoToDashboard={clearSelections} />;
@@ -483,12 +526,12 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
 
     return (
         <div className="printable-area">
-            <div className="mb-8 p-4 bg-sky-200/50 border border-sky-200 rounded-lg no-print flex justify-between items-center">
+            <div className="mb-8 p-4 bg-[#0a182e] border border-slate-800 rounded-lg no-print flex justify-between items-center">
                 <div>
-                    <h3 className="text-xl font-bold text-slate-800">{selectedUpaBial} &ndash; {selectedMonth} {selectedYear}</h3>
-                    <p className="text-slate-600">Thawhlawm chhunluhna</p>
+                    <h3 className="text-xl font-bold text-white">{selectedUpaBial} &ndash; {selectedMonth} {selectedYear}</h3>
+                    <p className="text-slate-300">Thawhlawm chhunluhna</p>
                 </div>
-                <button onClick={() => setSelectedMonth(null)} className="bg-slate-200 text-slate-800 px-4 py-2 rounded-lg hover:bg-slate-300">Back</button>
+                <button onClick={() => setSelectedMonth(null)} className="bg-slate-800 text-white border border-slate-700 px-4 py-2 rounded-lg hover:bg-slate-700 transition-colors">Back</button>
             </div>
             
             <div className="flex flex-col-reverse md:flex-row gap-6 mb-6 no-print">
@@ -499,7 +542,7 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
                     <ImportFamilies onImport={handleImportFamilies} isDisabled={isDataEntryLocked} />
                     <button 
                         onClick={() => setIsImportContributionsModalOpen(true)} 
-                        className="w-full sm:w-auto flex items-center justify-center gap-2 bg-teal-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-teal-700 disabled:bg-slate-400" 
+                        className="w-full sm:w-auto flex items-center justify-center gap-2 bg-teal-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-teal-700 disabled:bg-slate-700 disabled:text-slate-400" 
                         disabled={isDataEntryLocked}
                     >
                         <UploadIcon className="w-5 h-5"/> Contributions
@@ -509,8 +552,8 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
 
             <div className="mb-4 no-print"><SearchBar searchTerm={searchTerm} onSearchTermChange={setSearchTerm} /></div>
             <div className="flex gap-2 mb-4 no-print">
-                <button onClick={() => handleSort('serial')} className={`px-4 py-2 rounded-lg text-sm font-semibold ${sortBy === 'serial' ? 'bg-amber-600 text-white' : 'bg-slate-200'}`}>Sort by S/N {sortBy === 'serial' && (sortOrder === 'asc' ? '↑' : '↓')}</button>
-                <button onClick={() => handleSort('name')} className={`px-4 py-2 rounded-lg text-sm font-semibold ${sortBy === 'name' ? 'bg-amber-600 text-white' : 'bg-slate-200'}`}>Sort by Name {sortBy === 'name' && (sortOrder === 'asc' ? '↑' : '↓')}</button>
+                <button onClick={() => handleSort('serial')} className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${sortBy === 'serial' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white border border-slate-700 hover:bg-slate-700'}`}>Sort by S/N {sortBy === 'serial' && (sortOrder === 'asc' ? '↑' : '↓')}</button>
+                <button onClick={() => handleSort('name')} className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${sortBy === 'name' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white border border-slate-700 hover:bg-slate-700'}`}>Sort by Name {sortBy === 'name' && (sortOrder === 'asc' ? '↑' : '↓')}</button>
             </div>
             <TitheTable
                 families={filteredFamilies}
@@ -530,7 +573,10 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
                 onOpenTitheModal={handleOpenTitheModal}
                 onOpenTransferModal={async (f) => { const full = await api.fetchFamilyById(f.id); if (full) setFamilyToTransfer(full); }}
                 onClearTithe={handleClearTithe}
-                onViewFamilyReport={f => { setFamilyForReport(f); setView('familyReport'); }}
+                onViewFamilyReport={f => {
+                  setFamilyForReport({ ...f, year: selectedYear || currentYear, returnView: 'entry' });
+                  setView('familyReport');
+                }}
                 currentYear={currentYear}
                 selectedYear={selectedYear!}
                 isDataEntryLocked={isDataEntryLocked}
@@ -564,24 +610,24 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
   };
 
   return (
-    <div className="min-h-screen bg-sky-50 font-sans text-slate-900">
+    <div className="min-h-screen bg-gradient-to-b from-[#071529] via-[#040b18] to-black font-sans text-white">
       <div className="container mx-auto px-4 py-8 max-w-7xl">
          {/* Top bar with user info and logout */}
         <div className="flex flex-col sm:flex-row justify-end items-center mb-4 no-print gap-4">
              <div className="flex items-center gap-4 flex-wrap justify-center">
-                <span className="text-slate-600 font-medium text-sm sm:text-base">
+                <span className="text-slate-200 font-medium text-sm sm:text-base">
                     Hello, {user.displayName} {user.assignedBial ? `(${user.assignedBial})` : '(Admin)'}
                 </span>
                 
                 {isAdmin && (
                     <div className="flex gap-2">
-                         <button onClick={() => setView('userManagement')} className="text-xs sm:text-sm bg-indigo-100 text-indigo-700 px-2 py-1 sm:px-3 sm:py-1 rounded hover:bg-indigo-200 transition-colors">Users</button>
-                         <button onClick={() => setView('upaBialSettings')} className="text-xs sm:text-sm bg-purple-100 text-purple-700 px-2 py-1 sm:px-3 sm:py-1 rounded hover:bg-purple-200 transition-colors">Settings</button>
-                         <button onClick={() => setView('allFamiliesManagement')} className="text-xs sm:text-sm bg-teal-100 text-teal-700 px-2 py-1 sm:px-3 sm:py-1 rounded hover:bg-teal-200 transition-colors">All Families</button>
+                         <button onClick={() => setView('userManagement')} className="text-xs sm:text-sm bg-indigo-900/70 text-white border border-indigo-700/60 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded hover:bg-indigo-800 transition-colors">Users</button>
+                         <button onClick={() => setView('upaBialSettings')} className="text-xs sm:text-sm bg-purple-900/70 text-white border border-purple-700/60 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded hover:bg-purple-800 transition-colors">Settings</button>
+                         <button onClick={() => setView('allFamiliesManagement')} className="text-xs sm:text-sm bg-teal-900/70 text-white border border-teal-700/60 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded hover:bg-teal-800 transition-colors">All Families</button>
                     </div>
                 )}
                  <InstallPWAButton />
-                 <button onClick={onLogout} className="text-sm text-red-600 hover:text-red-800 underline">Logout</button>
+                 <button onClick={onLogout} className="text-sm text-red-400 hover:text-red-300 underline">Logout</button>
              </div>
         </div>
 

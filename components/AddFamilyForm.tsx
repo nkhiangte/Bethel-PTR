@@ -29,13 +29,13 @@ export const AddFamilyForm: React.FC<AddFamilyFormProps> = ({ onAddFamily, isDis
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="Hming"
-        className="flex-grow w-full px-4 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow disabled:bg-slate-200 disabled:cursor-not-allowed"
+        className="flex-grow w-full px-4 py-3 bg-[#0a182e] text-white placeholder-slate-400 border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition-shadow disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed"
         required
         disabled={isDisabled} // Disable input
       />
       <button
         type="submit"
-        className="bg-amber-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-all duration-200 ease-in-out transform hover:scale-105 shadow-md disabled:bg-slate-400 disabled:cursor-not-allowed disabled:scale-100"
+        className="bg-amber-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-amber-500 transition-all duration-200 ease-in-out transform hover:scale-105 shadow-md disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed disabled:scale-100"
         disabled={isDisabled} // Disable button
       >
         Add Hming

@@ -662,7 +662,13 @@ export const fetchYearlyReport = async (year: number): Promise<AggregateReportDa
 };
 
 // For FamilyYearlyReport.tsx
-export const fetchFamilyYearlyData = async (year: number, familyId: string): Promise<{ data: FamilyYearlyTitheData, familyInfo: { name: string, ipSerialNo: number | null } }> => {
+export const fetchFamilyYearlyData = async (
+    year: number,
+    familyId: string
+): Promise<{
+    data: FamilyYearlyTitheData;
+    familyInfo: { name: string; ipSerialNo: number | null; currentBial: string | null; yearBials: string[] };
+}> => {
     const familyRef = db.collection('families').doc(familyId);
     const familySnap = await familyRef.get();
 
@@ -670,19 +676,32 @@ export const fetchFamilyYearlyData = async (year: number, familyId: string): Pro
         throw new Error('Family not found.');
     }
     const familyData = familySnap.data()!;
-    const familyInfo = { 
-        name: familyData.name as string, 
-        ipSerialNo: familyData.ipSerialNo as number | null 
-    };
 
     const yearlyData: FamilyYearlyTitheData = {};
+    const yearBialsSet = new Set<string>();
     const logsQuery = db.collection('titheLogs').where('year', '==', year).where('familyId', '==', familyId);
     const logsSnapshot = await logsQuery.get();
 
     logsSnapshot.forEach(doc => {
         const log = doc.data();
-        yearlyData[log.month] = log.tithe as Tithe;
+        if (log.upaBial) {
+            yearBialsSet.add(log.upaBial as string);
+        }
+        const existing = yearlyData[log.month] || { pathianRam: 0, ramthar: 0, tualchhung: 0 };
+        const incoming = (log.tithe || {}) as Partial<Tithe>;
+        yearlyData[log.month] = {
+            pathianRam: existing.pathianRam + Number(incoming.pathianRam || 0),
+            ramthar: existing.ramthar + Number(incoming.ramthar || 0),
+            tualchhung: existing.tualchhung + Number(incoming.tualchhung || 0),
+        };
     });
+
+    const familyInfo = {
+        name: familyData.name as string,
+        ipSerialNo: (familyData.ipSerialNo as number | null) ?? null,
+        currentBial: (familyData.currentBial as string | null) ?? null,
+        yearBials: Array.from(yearBialsSet),
+    };
 
     return { data: yearlyData, familyInfo };
 };

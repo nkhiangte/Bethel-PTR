@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Champhai Bethel</string>
+    <string name="title_activity_main">Champhai Bethel</string>
+    <string name="package_name">com.champhaibethel.app</string>
+    <string name="custom_url_scheme">com.champhaibethel.app</string>
+</resources>

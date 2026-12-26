@@ -126,10 +126,10 @@ export const UserRow: React.FC<UserRowProps> = ({ user, currentUser, upaBials, o
     const hasChanges = user.isAdmin !== isAdmin || (user.assignedBial || '') !== assignedBial;
 
     return (
-        <tr className="group hover:bg-sky-100 transition-colors duration-150">
+        <tr className="group hover:bg-[#102442] transition-colors duration-150">
             <td className="px-4 py-3 whitespace-nowrap">
-                <div className="text-sm font-medium text-slate-900">{user.email}</div>
-                <div className="text-xs text-slate-500">{user.displayName}</div>
+                <div className="text-sm font-medium text-white">{user.email}</div>
+                <div className="text-xs text-slate-300">{user.displayName}</div>
             </td>
             <td className="px-4 py-3 whitespace-nowrap">
                 <input
@@ -137,16 +137,16 @@ export const UserRow: React.FC<UserRowProps> = ({ user, currentUser, upaBials, o
                     checked={isAdmin}
                     onChange={(e) => setIsAdmin(e.target.checked)}
                     disabled={isCurrentUser || isSaving || isDeleting || isResetting}
-                    className="h-5 w-5 rounded border-slate-300 text-amber-600 focus:ring-amber-500 disabled:opacity-50"
+                    className="h-5 w-5 rounded border-slate-600 bg-slate-900 text-amber-500 focus:ring-amber-500 disabled:opacity-50"
                     aria-label={`Set admin status for ${user.email}`}
                 />
             </td>
-            <td className="px-4 py-3 whitespace-nowrap text-sm text-slate-500">
+            <td className="px-4 py-3 whitespace-nowrap text-sm text-slate-200">
                 <select
                     value={assignedBial}
                     onChange={(e) => setAssignedBial(e.target.value)}
                     disabled={isAdmin || isSaving || isDeleting || isResetting}
-                    className="w-full max-w-xs bg-sky-100 border border-slate-300 rounded-md shadow-sm px-3 py-2 text-sm focus:outline-none focus:ring-amber-500 focus:border-amber-500 disabled:bg-slate-200 disabled:cursor-not-allowed"
+                    className="w-full max-w-xs bg-[#0e1f38] text-white border border-slate-700 rounded-md shadow-sm px-3 py-2 text-sm focus:outline-none focus:ring-amber-500 focus:border-amber-500 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed"
                      aria-label={`Assign Upa Bial for ${user.email}`}
                 >
                     <option value="">-- Not Assigned --</option>
@@ -157,14 +157,14 @@ export const UserRow: React.FC<UserRowProps> = ({ user, currentUser, upaBials, o
             </td>
             <td className="px-4 py-3 whitespace-nowrap text-center text-sm font-medium">
                  <div className="flex items-center justify-center gap-2">
-                    {error && <span className="text-red-500 text-xs mr-2">{error}</span>}
-                    {successMessage && <span className="text-emerald-600 text-xs mr-2 font-semibold">{successMessage}</span>}
+                    {error && <span className="text-red-400 text-xs mr-2">{error}</span>}
+                    {successMessage && <span className="text-emerald-400 text-xs mr-2 font-semibold">{successMessage}</span>}
                     
                     {/* RESET PASSWORD BUTTON */}
                     <button
                         onClick={handleResetPassword}
                         disabled={isSaving || isDeleting || isResetting || !user.email}
-                        className="inline-flex items-center justify-center gap-2 bg-indigo-600 text-white font-semibold px-3 py-2 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all text-sm disabled:bg-slate-400 disabled:cursor-not-allowed shadow-sm"
+                        className="inline-flex items-center justify-center gap-2 bg-indigo-600 text-white font-semibold px-3 py-2 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#081222] focus:ring-indigo-500 transition-all text-sm disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed shadow-sm"
                         title="Reset User Password"
                     >
                         {isResetting ? (
@@ -179,7 +179,7 @@ export const UserRow: React.FC<UserRowProps> = ({ user, currentUser, upaBials, o
                     <button
                         onClick={handleSave}
                         disabled={!hasChanges || isSaving || isDeleting || isResetting}
-                        className="inline-flex items-center justify-center gap-2 bg-emerald-600 text-white font-semibold px-3 py-2 rounded-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-all text-sm disabled:bg-slate-400 disabled:cursor-not-allowed shadow-sm"
+                        className="inline-flex items-center justify-center gap-2 bg-emerald-600 text-white font-semibold px-3 py-2 rounded-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#081222] focus:ring-emerald-500 transition-all text-sm disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed shadow-sm"
                         title="Save Changes"
                     >
                         {isSaving ? (
@@ -195,7 +195,7 @@ export const UserRow: React.FC<UserRowProps> = ({ user, currentUser, upaBials, o
                         <button
                             onClick={handleRemove}
                             disabled={isSaving || isDeleting || isResetting}
-                            className="inline-flex items-center justify-center gap-2 bg-rose-600 text-white font-semibold px-3 py-2 rounded-lg hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-rose-500 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
+                            className="inline-flex items-center justify-center gap-2 bg-rose-600 text-white font-semibold px-3 py-2 rounded-lg hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#081222] focus:ring-rose-500 transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed shadow-sm"
                             title="Remove User Access"
                             aria-label={`Remove user ${user.email}`}
                         >

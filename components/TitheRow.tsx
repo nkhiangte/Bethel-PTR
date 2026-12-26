@@ -177,19 +177,19 @@ export const TitheRow: React.FC<TitheRowProps> = ({
     const familyTotal = family.tithe.pathianRam + family.tithe.ramthar + family.tithe.tualchhung;
 
     return (
-        <tr className={`group hover:bg-sky-100 transition-colors duration-150 ${isSelected ? 'bg-amber-50' : ''}`}>
+        <tr className={`group hover:bg-[#102442] transition-colors duration-150 ${isSelected ? 'bg-amber-950/50' : ''}`}>
             {/* Checkbox */}
             <td className="px-2 py-2 w-8 text-center no-print">
                 <input 
                     type="checkbox" 
                     checked={isSelected}
                     onChange={onToggleSelect}
-                    className="h-4 w-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded"
+                    className="h-4 w-4 text-amber-500 focus:ring-amber-500 border-slate-600 bg-slate-900 rounded"
                     disabled={isDataEntryLocked}
                 />
             </td>
             {/* IP Serial No. */}
-            <td className="px-2 py-2 sm:px-3 text-sm text-slate-600 whitespace-nowrap">
+            <td className="px-2 py-2 sm:px-3 text-sm text-slate-300 whitespace-nowrap tabular-nums">
                 {isEditing ? (
                      <input
                         type="text" 
@@ -197,15 +197,15 @@ export const TitheRow: React.FC<TitheRowProps> = ({
                         onChange={(e) => setEditedSerial(e.target.value.replace(/[^0-9]/g, ''))} 
                         onKeyDown={handleKeyDown}
                         placeholder="N/A"
-                        className="w-20 bg-sky-100 border border-amber-400 rounded-md px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
+                        className="w-20 bg-[#0d1d35] text-white border border-amber-500 rounded-md px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
                         disabled={isDataEntryLocked} 
                     />
                 ) : (
-                    family.ipSerialNo ?? <span className="text-slate-400 italic">N/A</span>
+                    family.ipSerialNo ?? <span className="text-slate-500 italic">N/A</span>
                 )}
             </td>
             {/* Family Name */}
-            <td className="px-2 py-2 sm:px-3 text-base font-medium text-slate-800 whitespace-nowrap">
+            <td className="px-2 py-2 sm:px-3 text-base font-medium text-white whitespace-nowrap">
                 {isEditing ? (
                     <input 
                         ref={nameInputRef}
@@ -213,16 +213,23 @@ export const TitheRow: React.FC<TitheRowProps> = ({
                         value={editedName}
                         onChange={(e) => setEditedName(e.target.value)}
                         onKeyDown={handleKeyDown}
-                        className="w-full bg-sky-100 border border-amber-400 rounded-md px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
+                        className="w-full bg-[#0d1d35] text-white border border-amber-500 rounded-md px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
                         disabled={isDataEntryLocked} 
                     />
                 ) : (
-                    family.name
+                    <button
+                        type="button"
+                        onClick={() => onViewFamilyReport({ id: family.id, name: family.name })}
+                        className="text-left font-medium text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                        title={`View & export ${selectedYear} contributions for ${family.name}`}
+                    >
+                        {family.name}
+                    </button>
                 )}
             </td>
             {/* Tithe Amounts */}
             <td 
-                className={`px-2 py-2 sm:px-3 text-right text-sm text-slate-700 ${isDataEntryLocked ? '' : 'cursor-pointer'}`} 
+                className={`px-2 py-2 sm:px-3 text-right text-sm text-slate-200 tabular-nums ${isDataEntryLocked ? '' : 'cursor-pointer'}`} 
                 onClick={() => !isDataEntryLocked && onOpenTitheModal(family)} 
                 role="button" 
                 tabIndex={isDataEntryLocked ? -1 : 0}
@@ -231,7 +238,7 @@ export const TitheRow: React.FC<TitheRowProps> = ({
                 {formatCurrency(family.tithe.pathianRam)}
             </td>
             <td 
-                className={`px-2 py-2 sm:px-3 text-right text-sm text-slate-700 ${isDataEntryLocked ? '' : 'cursor-pointer'}`} 
+                className={`px-2 py-2 sm:px-3 text-right text-sm text-slate-200 tabular-nums ${isDataEntryLocked ? '' : 'cursor-pointer'}`} 
                 onClick={() => !isDataEntryLocked && onOpenTitheModal(family)} 
                 role="button" 
                 tabIndex={isDataEntryLocked ? -1 : 0}
@@ -240,7 +247,7 @@ export const TitheRow: React.FC<TitheRowProps> = ({
                 {formatCurrency(family.tithe.ramthar)}
             </td>
             <td 
-                className={`px-2 py-2 sm:px-3 text-right text-sm text-slate-700 ${isDataEntryLocked ? '' : 'cursor-pointer'}`} 
+                className={`px-2 py-2 sm:px-3 text-right text-sm text-slate-200 tabular-nums ${isDataEntryLocked ? '' : 'cursor-pointer'}`} 
                 onClick={() => !isDataEntryLocked && onOpenTitheModal(family)} 
                 role="button" 
                 tabIndex={isDataEntryLocked ? -1 : 0}
@@ -250,7 +257,7 @@ export const TitheRow: React.FC<TitheRowProps> = ({
             </td>
             {/* Total */}
             <td 
-                className={`px-2 py-2 sm:px-3 text-right text-sm font-bold text-slate-900 ${isDataEntryLocked ? '' : 'cursor-pointer'}`} 
+                className={`px-2 py-2 sm:px-3 text-right text-sm font-bold text-white tabular-nums ${isDataEntryLocked ? '' : 'cursor-pointer'}`} 
                 onClick={() => !isDataEntryLocked && onOpenTitheModal(family)} 
                 role="button" 
                 tabIndex={isDataEntryLocked ? -1 : 0}
@@ -263,33 +270,33 @@ export const TitheRow: React.FC<TitheRowProps> = ({
                 <div className="flex items-center justify-center gap-1 sm:gap-2">
                     {isEditing ? (
                         <>
-                            <button onClick={handleSaveClick} className="p-2 text-green-600 hover:bg-green-100 rounded-full transition-colors" title="Save Changes" aria-label="Save family changes" disabled={isDataEntryLocked}>
+                            <button onClick={handleSaveClick} className="p-2 text-emerald-400 hover:bg-emerald-950 rounded-full transition-colors" title="Save Changes" aria-label="Save family changes" disabled={isDataEntryLocked}>
                                 <SaveIcon className="w-5 h-5" />
                             </button>
-                            <button onClick={handleCancelClick} className="p-2 text-red-600 hover:bg-red-100 rounded-full transition-colors" title="Cancel Edit" aria-label="Cancel editing family" disabled={isDataEntryLocked}>
+                            <button onClick={handleCancelClick} className="p-2 text-red-400 hover:bg-red-950 rounded-full transition-colors" title="Cancel Edit" aria-label="Cancel editing family" disabled={isDataEntryLocked}>
                                 <CancelIcon className="w-5 h-5" />
                             </button>
                         </>
                     ) : (
                         <>
-                             <button onClick={() => onOpenTransferModal(family)} className="p-2 text-cyan-600 hover:bg-cyan-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed" title="Transfer Family" aria-label={`Transfer family ${family.name}`} disabled={isDataEntryLocked}>
+                             <button onClick={() => onOpenTransferModal(family)} className="p-2 text-cyan-400 hover:bg-cyan-950 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Transfer Family" aria-label={`Transfer family ${family.name}`} disabled={isDataEntryLocked}>
                                 <TransferIcon className="w-5 h-5" />
                             </button>
-                             <button onClick={() => onViewFamilyReport({ id: family.id, name: family.name })} className="p-2 text-slate-600 hover:bg-slate-100 rounded-full transition-colors" title="View Yearly Report" aria-label={`View yearly report for ${family.name}`}>
+                             <button onClick={() => onViewFamilyReport({ id: family.id, name: family.name })} className="p-2 text-slate-200 hover:bg-slate-800 rounded-full transition-colors" title="View Yearly Report" aria-label={`View yearly report for ${family.name}`}>
                                 <ReportIcon className="w-5 h-5" />
                             </button>
-                             <button onClick={handleClearTitheClick} className="p-2 text-blue-600 hover:bg-blue-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed" title="Reset Tithes to Zero" aria-label={`Reset tithes for ${family.name}`} disabled={isDataEntryLocked}>
+                             <button onClick={handleClearTitheClick} className="p-2 text-sky-400 hover:bg-sky-950 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Reset Tithes to Zero" aria-label={`Reset tithes for ${family.name}`} disabled={isDataEntryLocked}>
                                 <ResetIcon className="w-5 h-5" />
                             </button>
-                            <button onClick={handleEditClick} className="p-2 text-amber-600 hover:bg-amber-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed" title="Edit Family Info" aria-label={`Edit info for ${family.name}`} disabled={isDataEntryLocked}>
+                            <button onClick={handleEditClick} className="p-2 text-amber-400 hover:bg-amber-950 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Edit Family Info" aria-label={`Edit info for ${family.name}`} disabled={isDataEntryLocked}>
                                 <EditIcon className="w-5 h-5" />
                             </button>
                             {/* UNASSIGN BUTTON */}
-                            <button onClick={handleUnassignClick} className="p-2 text-orange-600 hover:bg-orange-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed" title="Unassign from Active List" aria-label={`Unassign family ${family.name} from bial`} disabled={isDataEntryLocked}>
+                            <button onClick={handleUnassignClick} className="p-2 text-orange-400 hover:bg-orange-950 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Unassign from Active List" aria-label={`Unassign family ${family.name} from bial`} disabled={isDataEntryLocked}>
                                 <UserMinusIcon className="w-5 h-5" />
                             </button>
                             {/* DELETE BUTTON */}
-                            <button onClick={handleDeleteClick} className="p-2 text-red-600 hover:bg-red-100 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed" title="Delete Contribution Records for this Year" aria-label={`Delete family ${family.name} logs`} disabled={isDataEntryLocked}>
+                            <button onClick={handleDeleteClick} className="p-2 text-red-400 hover:bg-red-950 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Delete Contribution Records for this Year" aria-label={`Delete family ${family.name} logs`} disabled={isDataEntryLocked}>
                                 <TrashIcon className="w-5 h-5" />
                             </button>
                         </>

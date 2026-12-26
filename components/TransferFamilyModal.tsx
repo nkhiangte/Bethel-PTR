@@ -37,26 +37,26 @@ export const TransferFamilyModal: React.FC<TransferFamilyModalProps> = ({ family
 
     return (
         <div 
-            className="fixed inset-0 bg-slate-900 bg-opacity-50 z-50 flex justify-center items-center"
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex justify-center items-center"
             aria-modal="true"
             role="dialog"
             onClick={onClose}
         >
             <div 
-                className="bg-sky-50 rounded-2xl shadow-2xl w-full max-w-md m-4 p-8 transform transition-all"
+                className="bg-[#0a1628] border border-slate-800 rounded-2xl shadow-2xl w-full max-w-md m-4 p-8 transform transition-all text-white"
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex justify-between items-start mb-4">
                     <div>
-                        <h2 className="text-2xl font-bold text-slate-800">Transfer Family</h2>
-                        <p className="text-amber-600 font-semibold">{family.name}</p>
+                        <h2 className="text-2xl font-bold text-white">Transfer Family</h2>
+                        <p className="text-amber-400 font-semibold">{family.name}</p>
                         {isYearLocked && (
-                            <p className="mt-2 text-sm text-amber-700">
+                            <p className="mt-2 text-sm text-amber-300">
                                 <span className="font-semibold">Note:</span> This action is disabled because the current year's data entry is locked.
                             </p>
                         )}
                     </div>
-                    <button onClick={onClose} className="text-slate-400 hover:text-slate-700 transition-colors p-1" aria-label="Close modal">
+                    <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors p-1" aria-label="Close modal">
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                         </svg>
@@ -64,7 +64,7 @@ export const TransferFamilyModal: React.FC<TransferFamilyModalProps> = ({ family
                 </div>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
-                        <label htmlFor="currentBial" className="block text-sm font-medium text-slate-700 mb-2">
+                        <label htmlFor="currentBial" className="block text-sm font-medium text-slate-200 mb-2">
                             Current Upa Bial
                         </label>
                         <input
@@ -72,18 +72,18 @@ export const TransferFamilyModal: React.FC<TransferFamilyModalProps> = ({ family
                             type="text"
                             value={family.currentBial || 'Not Assigned'}
                             readOnly
-                            className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-lg text-black disabled:bg-slate-200 disabled:cursor-not-allowed"
+                            className="w-full px-4 py-3 bg-[#0e1f38] border border-slate-700 rounded-lg text-slate-200 disabled:bg-slate-800 disabled:cursor-not-allowed"
                         />
                     </div>
                     <div>
-                        <label htmlFor="destinationBial" className="block text-sm font-medium text-slate-700 mb-2">
+                        <label htmlFor="destinationBial" className="block text-sm font-medium text-slate-200 mb-2">
                             Transfer to Upa Bial
                         </label>
                         <select
                             id="destinationBial"
                             value={destinationBial}
                             onChange={(e) => setDestinationBial(e.target.value)}
-                            className="w-full px-4 py-3 bg-sky-100 border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition disabled:bg-slate-200 disabled:cursor-not-allowed"
+                            className="w-full px-4 py-3 bg-[#0e1f38] text-white border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed"
                             required
                             disabled={isYearLocked} // Disable select if locked
                         >
@@ -92,7 +92,7 @@ export const TransferFamilyModal: React.FC<TransferFamilyModalProps> = ({ family
                                 <option key={bial} value={bial}>{bial}</option>
                             ))}
                         </select>
-                         <p className="mt-2 text-xs text-slate-500">
+                         <p className="mt-2 text-xs text-slate-400">
                             This will update the family's *current* Upa Bial assignment. Their historical contribution records will retain the Upa Bial they belonged to at the time of contribution.
                         </p>
                     </div>
@@ -101,14 +101,14 @@ export const TransferFamilyModal: React.FC<TransferFamilyModalProps> = ({ family
                         <button
                             type="button"
                             onClick={onClose}
-                            className="w-full sm:w-auto bg-sky-100 text-slate-700 font-semibold px-6 py-3 rounded-lg hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400 transition-all"
+                            className="w-full sm:w-auto bg-slate-800 text-white border border-slate-700 font-semibold px-6 py-3 rounded-lg hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#0a1628] focus:ring-slate-500 transition-all"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={!destinationBial || isYearLocked} // Disable submit button if locked
-                            className="w-full sm:w-auto bg-amber-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-all shadow-md disabled:bg-slate-400 disabled:cursor-not-allowed"
+                            className="w-full sm:w-auto bg-amber-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#0a1628] focus:ring-amber-500 transition-all shadow-md disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed"
                         >
                             Transfer
                         </button>
