@@ -24,6 +24,7 @@ import { SearchBar } from './components/SearchBar.tsx';
 import { InstallPWAButton } from './components/InstallPWAButton.tsx';
 import * as api from './api.ts';
 import type { Family, TitheCategory, Tithe, AggregateReportData, FamilyWithTithe, User, BialInfo } from './types.ts';
+import { compareFamiliesBySerialNo } from './utils/familySort.ts';
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -451,9 +452,10 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
 
   const filteredFamilies = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    return query
+    const list = query
       ? families.filter(f => f.name.toLowerCase().includes(query))
-      : families;
+      : [...families];
+    return list.sort(compareFamiliesBySerialNo);
   }, [families, searchTerm]);
 
   const renderContent = () => {

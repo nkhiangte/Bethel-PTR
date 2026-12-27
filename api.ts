@@ -5,7 +5,7 @@ import 'firebase/compat/auth';
 import 'firebase/compat/firestore';
 import { db } from './firebase.ts';
 import type { Family, Tithe, TitheCategory, AggregateReportData, FamilyYearlyTitheData, YearlyFamilyTotal, FamilyWithTithe, UserDoc, BialInfo, ArchiveStatus } from './types.ts';
-import { normalizeFamilyName, sortFamiliesWithPriority } from './utils/familySort.ts';
+import { normalizeFamilyName, sortFamiliesWithPriority, compareFamiliesBySerialNo } from './utils/familySort.ts';
 
 // Fix: Use firebase.User for FirebaseUser type
 type FirebaseUser = firebase.User;
@@ -146,28 +146,18 @@ export const fetchFamilies = async (year: number, month: string, upaBial: string
 
     const familyIdsInBial = new Set<string>();
     const titheDataMap = new Map<string, Tithe>();
-    const yearTotalMap = new Map<string, number>();
 
-    // 1. Get tithe logs for the specific year and upaBial (gives both selected month data and yearly contribution totals)
+    // 1. Get families based on existing tithe logs for the specific year, month, and upaBial
     const logsQuery = titheLogsRef
         .where('year', '==', year)
+        .where('month', '==', month)
         .where('upaBial', '==', upaBial);
     const logsSnapshot = await logsQuery.get();
 
     logsSnapshot.forEach(doc => {
         const data = doc.data();
-        const tithe = (data.tithe || {}) as Partial<Tithe>;
-        const logTotal = Number(tithe.pathianRam || 0) + Number(tithe.ramthar || 0) + Number(tithe.tualchhung || 0);
-        yearTotalMap.set(data.familyId, (yearTotalMap.get(data.familyId) || 0) + logTotal);
-
-        if (data.month === month) {
-            familyIdsInBial.add(data.familyId);
-            titheDataMap.set(data.familyId, {
-                pathianRam: Number(tithe.pathianRam || 0),
-                ramthar: Number(tithe.ramthar || 0),
-                tualchhung: Number(tithe.tualchhung || 0),
-            });
-        }
+        familyIdsInBial.add(data.familyId);
+        titheDataMap.set(data.familyId, data.tithe as Tithe);
     });
 
     // 2. If it's the current year, also include families currently assigned to this upaBial
@@ -203,25 +193,18 @@ export const fetchFamilies = async (year: number, month: string, upaBial: string
     }
 
     // 4. Combine family data
-    const familiesWithTithe: (FamilyWithTithe & { currentBial?: string | null })[] = familiesDocs.map(family => {
+    const familiesWithTithe: FamilyWithTithe[] = familiesDocs.map(family => {
         const tithe = titheDataMap.get(family.id) || { pathianRam: 0, ramthar: 0, tualchhung: 0 };
         return {
             id: family.id,
             name: family.name,
             ipSerialNo: family.ipSerialNo,
-            currentBial: family.currentBial,
             tithe: tithe,
         };
     });
 
-    // Sort alphabetically with garbled & empty duplicates moved to the bottom
-    const sorted = sortFamiliesWithPriority(familiesWithTithe, item => {
-        const monthSum = Number(item.tithe.pathianRam || 0) + Number(item.tithe.ramthar || 0) + Number(item.tithe.tualchhung || 0);
-        const yearSum = yearTotalMap.get(item.id) || 0;
-        return monthSum > 0 ? 1_000_000_000 + monthSum + yearSum : yearSum;
-    });
-
-    return sorted.map(({ currentBial: _currentBial, ...rest }) => rest);
+    // Sort by Serial No. for the respective Upa Bial page
+    return familiesWithTithe.sort(compareFamiliesBySerialNo);
 };
 
 export const fetchFamilyById = async (familyId: string): Promise<Family | null> => {
@@ -803,23 +786,17 @@ export const fetchBialYearlyFamilyData = async (year: number, upaBial: string): 
         });
     }
 
-    const reportData: (YearlyFamilyTotal & { currentBial?: string | null })[] = familiesDocs.map(family => {
+    const reportData: YearlyFamilyTotal[] = familiesDocs.map(family => {
         const totalTithe = aggregatedTithes[family.id] || { pathianRam: 0, ramthar: 0, tualchhung: 0 };
         return {
             id: family.id,
             name: family.name,
             ipSerialNo: family.ipSerialNo,
-            currentBial: family.currentBial,
             tithe: totalTithe
         };
     });
     
-    const sorted = sortFamiliesWithPriority(
-        reportData,
-        f => Number(f.tithe.pathianRam || 0) + Number(f.tithe.ramthar || 0) + Number(f.tithe.tualchhung || 0)
-    );
-
-    return sorted.map(({ currentBial: _currentBial, ...rest }) => rest);
+    return reportData.sort(compareFamiliesBySerialNo);
 };
 
 

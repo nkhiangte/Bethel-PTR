@@ -4,6 +4,16 @@ export const normalizeFamilyName = (name: string): string =>
 export const compareFamiliesAlphabetically = (a: { name: string }, b: { name: string }): number =>
     a.name.trim().localeCompare(b.name.trim(), undefined, { sensitivity: 'base' });
 
+export const compareFamiliesBySerialNo = (
+    a: { ipSerialNo?: number | null; name: string },
+    b: { ipSerialNo?: number | null; name: string }
+): number => {
+    const serialA = a.ipSerialNo ?? Infinity;
+    const serialB = b.ipSerialNo ?? Infinity;
+    if (serialA !== serialB) return serialA - serialB;
+    return compareFamiliesAlphabetically(a, b);
+};
+
 const CONTROL_OR_REPLACEMENT_REGEX = /[\u0000-\u001F\u007F-\u009F\uFFFD]/;
 const GARBLED_SYMBOLS_REGEX = /[%$^=*+{}[\]|\\<>~`;×÷£¥§¶µ±°¿¡¬¦¹²³¤↑↓←→•]/;
 const MOJIBAKE_LATIN_REGEX = /[ÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßãäåæçèéëìíïðñòóõöøùúüýþÿ]/;
