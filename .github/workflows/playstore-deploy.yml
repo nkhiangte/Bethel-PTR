@@ -35,11 +35,61 @@ jobs:
       - name: Sync Capacitor Android Project
         run: npx cap sync android
 
+      - name: Verify & Repair Android Binary Assets
+        run: |
+          TPL="node_modules/@capacitor/cli/assets/android-template.tar.gz"
+          JAR="android/gradle/wrapper/gradle-wrapper.jar"
+          if ! jar tf "$JAR" >/dev/null 2>&1; then
+            echo "Repairing corrupt or missing gradle-wrapper.jar from @capacitor/cli template..."
+            mkdir -p "$(dirname "$JAR")"
+            tar -xOzf "$TPL" "gradle/wrapper/gradle-wrapper.jar" > "$JAR"
+            jar tf "$JAR" >/dev/null
+          fi
+          chmod +x android/gradlew
+          python3 - "$TPL" <<'EOF'
+          import os, subprocess, sys
+          tpl = sys.argv[1]
+          png_sig = b'\x89PNG\r\n\x1a\n'
+          tpl_entries = set(
+              subprocess.check_output(['tar', '-tzf', tpl]).decode().splitlines()
+          )
+          repaired = 0
+          res_root = 'android/app/src/main/res'
+          for root, _, files in os.walk(res_root):
+              for name in files:
+                  if not name.endswith('.png'):
+                      continue
+                  full = os.path.join(root, name)
+                  with open(full, 'rb') as f:
+                      head = f.read(8)
+                  if head == png_sig:
+                      continue
+                  rel = os.path.relpath(full, 'android').replace(os.sep, '/')
+                  if rel in tpl_entries:
+                      entry = rel
+                  elif name == 'splash.png':
+                      entry = 'app/src/main/res/drawable/splash.png'
+                  elif 'round' in name:
+                      entry = 'app/src/main/res/mipmap-mdpi/ic_launcher_round.png'
+                  elif 'foreground' in name:
+                      entry = 'app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png'
+                  else:
+                      entry = 'app/src/main/res/mipmap-mdpi/ic_launcher.png'
+                  data = subprocess.check_output(['tar', '-xOzf', tpl, entry])
+                  with open(full, 'wb') as out:
+                      out.write(data)
+                  repaired += 1
+          if repaired:
+              print(f'Repaired {repaired} corrupt PNG resource(s) from template.')
+          else:
+              print('All Android PNG resources are valid.')
+          EOF
+
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          echo $KEYSTORE_BASE64 | base64 -d > android/app/release.keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
 
       - name: Build Release Android App Bundle (AAB)
         working-directory: ./android
