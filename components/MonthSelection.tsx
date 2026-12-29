@@ -6,6 +6,7 @@ import React from 'react';
 interface MonthSelectionProps {
   months: string[];
   year: number;
+  upaBial?: string | null;
   currentYear: number;
   onSelectMonth: (month: string) => void;
   onBack?: () => void;
@@ -14,6 +15,8 @@ interface MonthSelectionProps {
   isDataEntryLocked: boolean;
   isAdmin: boolean;
   onExportReport: (type: 'monthly' | 'yearly', format: 'excel' | 'pdf', month?: string) => void;
+  onExportBialContributions?: (format: 'excel' | 'pdf') => void;
+  exportMessage?: string | null;
   onViewYearlyReport?: () => void;
   isExporting: boolean;
 }
@@ -39,6 +42,7 @@ const UploadIcon: React.FC<{className?: string}> = ({ className }) => (
 export const MonthSelection: React.FC<MonthSelectionProps> = ({ 
     months, 
     year, 
+    upaBial,
     currentYear, 
     onSelectMonth, 
     onBack, 
@@ -47,6 +51,8 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
     isDataEntryLocked,
     isAdmin,
     onExportReport,
+    onExportBialContributions,
+    exportMessage,
     onViewYearlyReport,
     isExporting
 }) => {
@@ -61,7 +67,9 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
                     </button>
                 )}
                 <div>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-white">Kum {year} atan A Thla thlang rawn</h2>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-white">
+                    {upaBial ? `${upaBial} — Kum ${year}` : `Kum ${year} atan A Thla thlang rawn`}
+                  </h2>
                   <p className="text-slate-300">Select a month to enter tithe data.</p>
                 </div>
             </div>
@@ -121,6 +129,41 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
                 </button>
             </div>
         </div>
+      {isAdmin && upaBial && onExportBialContributions && (
+        <div className="max-w-4xl mx-auto mb-6 bg-[#0a182e] border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 no-print">
+            <div>
+                <h3 className="text-base sm:text-lg font-bold text-white">{upaBial} &ndash; All Family Contributions ({year})</h3>
+                <p className="text-xs sm:text-sm text-slate-300">Export family-wise contribution sheet (Sl No., Hming, PTR, RT, TCH, Total)</p>
+            </div>
+            <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+                <button
+                    type="button"
+                    onClick={() => onExportBialContributions('excel')}
+                    disabled={isExporting}
+                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-emerald-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-emerald-500 transition-all text-sm disabled:opacity-50"
+                    title={`Export ${upaBial} ${year} Family Contributions (Excel)`}
+                >
+                    <ExportIcon className="w-4 h-4" />
+                    <span>Bial Excel</span>
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onExportBialContributions('pdf')}
+                    disabled={isExporting}
+                    className="flex-1 sm:flex-initial flex items-center justify-center gap-2 bg-amber-600 text-white font-semibold px-4 py-2 rounded-lg hover:bg-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#040b18] focus:ring-amber-500 transition-all text-sm disabled:opacity-50"
+                    title={`Export ${upaBial} ${year} Family Contributions Ledger (PDF)`}
+                >
+                    <PdfIcon className="w-4 h-4" />
+                    <span>Bial Ledger PDF</span>
+                </button>
+            </div>
+        </div>
+      )}
+      {exportMessage && (
+        <div className="max-w-4xl mx-auto mb-6 p-3 rounded-lg bg-amber-950/70 border border-amber-700/60 text-amber-200 text-sm text-center">
+            {exportMessage}
+        </div>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6 max-w-4xl mx-auto">
         {months.map(month => (
           <div key={month} className="bg-[#0a182e] border border-slate-800 rounded-xl shadow-sm hover:shadow-lg hover:border-amber-500/60 transition-all duration-200 flex flex-col items-center overflow-hidden">

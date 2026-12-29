@@ -25,6 +25,7 @@ import { InstallPWAButton } from './components/InstallPWAButton.tsx';
 import * as api from './api.ts';
 import type { Family, TitheCategory, Tithe, AggregateReportData, FamilyWithTithe, User, BialInfo } from './types.ts';
 import { compareFamiliesBySerialNo } from './utils/familySort.ts';
+import { exportBialFamilyContributionsExcel, exportBialFamilyContributionsPdf } from './utils/bialExport.ts';
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -108,6 +109,7 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
   
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bialExportError, setBialExportError] = useState<string | null>(null);
   const [isImportContributionsModalOpen, setIsImportContributionsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -271,6 +273,34 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
         setIsExporting(false);
     }
   };
+
+  const handleExportBialFamilyContributions = useCallback(async (format: 'excel' | 'pdf') => {
+    if (!selectedYear || !selectedUpaBial) return;
+    setIsExporting(true);
+    setBialExportError(null);
+    try {
+      const [bialFamilies, bialInfo] = await Promise.all([
+        api.fetchBialYearlyFamilyData(selectedYear, selectedUpaBial),
+        api.fetchBialInfo(selectedYear, selectedUpaBial),
+      ]);
+
+      if (bialFamilies.length === 0) {
+        setBialExportError(`No families or contributions found for ${selectedUpaBial} in ${selectedYear}.`);
+        return;
+      }
+
+      if (format === 'excel') {
+        exportBialFamilyContributionsExcel(selectedUpaBial, selectedYear, bialFamilies, bialInfo);
+      } else {
+        exportBialFamilyContributionsPdf(selectedUpaBial, selectedYear, bialFamilies, bialInfo);
+      }
+    } catch (e) {
+      console.error('Failed to export Upa Bial family contributions:', e);
+      setBialExportError(`Failed to export ${selectedUpaBial} family contributions.`);
+    } finally {
+      setIsExporting(false);
+    }
+  }, [selectedYear, selectedUpaBial]);
 
   const clearSelections = useCallback(() => {
     setSelectedYear(null);
@@ -506,8 +536,8 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
     }
 
     if (!selectedYear) return <YearSelection years={YEARS} onSelectYear={setSelectedYear} />;
-    if (isAdmin && !selectedUpaBial) return <UpaBialSelection upaBials={upaBials} onSelectBial={setSelectedUpaBial} onBack={() => setSelectedYear(null)} onGoToDashboard={clearSelections} />;
-    if (!selectedMonth) return <MonthSelection months={MONTHS} year={selectedYear} currentYear={currentYear} onSelectMonth={setSelectedMonth} onBack={() => isAdmin ? setSelectedUpaBial(null) : setSelectedYear(null)} onGoToDashboard={clearSelections} onOpenImportModal={() => setIsImportContributionsModalOpen(true)} isDataEntryLocked={isDataEntryLocked} isAdmin={isAdmin} onExportReport={handleExportReport} onViewYearlyReport={() => setView('yearlyReport')} isExporting={isExporting} />;
+    if (isAdmin && !selectedUpaBial) return <UpaBialSelection upaBials={upaBials} onSelectBial={(bial) => { setBialExportError(null); setSelectedUpaBial(bial); }} onBack={() => setSelectedYear(null)} onGoToDashboard={clearSelections} />;
+    if (!selectedMonth) return <MonthSelection months={MONTHS} year={selectedYear} upaBial={selectedUpaBial} currentYear={currentYear} onSelectMonth={(m) => { setBialExportError(null); setSelectedMonth(m); }} onBack={() => { setBialExportError(null); isAdmin ? setSelectedUpaBial(null) : setSelectedYear(null); }} onGoToDashboard={clearSelections} onOpenImportModal={() => setIsImportContributionsModalOpen(true)} isDataEntryLocked={isDataEntryLocked} isAdmin={isAdmin} onExportReport={handleExportReport} onExportBialContributions={handleExportBialFamilyContributions} exportMessage={bialExportError} onViewYearlyReport={() => setView('yearlyReport')} isExporting={isExporting} />;
 
     return (
         <div className="printable-area">
