@@ -4,7 +4,7 @@ import firebase from 'firebase/compat/app';
 import 'firebase/compat/auth';
 import 'firebase/compat/firestore';
 import { db } from './firebase.ts';
-import type { Family, Tithe, TitheCategory, AggregateReportData, FamilyYearlyTitheData, YearlyFamilyTotal, FamilyWithTithe, UserDoc, BialInfo, ArchiveStatus, MonthlyBialStats, UpaBialAnalyticsSummary, DashboardAnalyticsData } from './types.ts';
+import type { Family, Tithe, TitheCategory, AggregateReportData, FamilyYearlyTitheData, YearlyFamilyTotal, FamilyWithTithe, UserDoc, BialInfo, ArchiveStatus, MonthlyBialStats, UpaBialAnalyticsSummary, DashboardAnalyticsData, TopFamilyContribution } from './types.ts';
 import { normalizeFamilyName, sortFamiliesWithPriority, compareFamiliesBySerialNo } from './utils/familySort.ts';
 
 // Fix: Use firebase.User for FirebaseUser type
@@ -890,11 +890,17 @@ export const fetchDashboardAnalytics = async (year: number): Promise<DashboardAn
 
     const bialSet = new Set<string>(configuredBials);
     const assignedCounts = new Map<string, number>();
+    const familyMetaMap = new Map<string, { name: string; ipSerialNo: number | null; currentBial: string | null }>();
     let totalAssignedFamilies = 0;
 
     familiesSnapshot.forEach(doc => {
         const data = doc.data();
-        const bial = data.currentBial as string | null;
+        const bial = (data.currentBial as string | null) || null;
+        familyMetaMap.set(doc.id, {
+            name: (data.name as string) || 'Unknown Family',
+            ipSerialNo: typeof data.ipSerialNo === 'number' ? data.ipSerialNo : null,
+            currentBial: bial,
+        });
         if (bial) {
             assignedCounts.set(bial, (assignedCounts.get(bial) || 0) + 1);
             totalAssignedFamilies++;
@@ -904,10 +910,12 @@ export const fetchDashboardAnalytics = async (year: number): Promise<DashboardAn
     const wholeMonthly = createEmptyMonthlyMap();
     const wholeMonthlyFamilies: Record<string, Set<string>> = {};
     const wholeFamilySet = new Set<string>();
+    const wholeFamilyTotals = new Map<string, { pathianRam: number; ramthar: number; tualchhung: number; total: number; lastBial: string }>();
     MONTHS.forEach(m => { wholeMonthlyFamilies[m] = new Set<string>(); });
 
     const byBial: Record<string, UpaBialAnalyticsSummary> = {};
     const bialFamilySets: Record<string, Set<string>> = {};
+    const bialFamilyTotals: Record<string, Map<string, { pathianRam: number; ramthar: number; tualchhung: number; total: number }>> = {};
     const bialMonthlyFamilySets: Record<string, Record<string, Set<string>>> = {};
 
     const ensureBial = (bialName: string) => {
@@ -922,8 +930,10 @@ export const fetchDashboardAnalytics = async (year: number): Promise<DashboardAn
                 contributingFamilies: 0,
                 assignedFamilies: assignedCounts.get(bialName) || 0,
                 monthly: createEmptyMonthlyMap(),
+                topFamilies: [],
             };
             bialFamilySets[bialName] = new Set<string>();
+            bialFamilyTotals[bialName] = new Map();
             bialMonthlyFamilySets[bialName] = {};
             MONTHS.forEach(m => { bialMonthlyFamilySets[bialName][m] = new Set<string>(); });
         }
@@ -982,8 +992,67 @@ export const fetchDashboardAnalytics = async (year: number): Promise<DashboardAn
             if (bialMonthlyFamilySets[upaBial][month]) {
                 bialMonthlyFamilySets[upaBial][month].add(familyId);
             }
+
+            const existingWhole = wholeFamilyTotals.get(familyId);
+            if (existingWhole) {
+                existingWhole.pathianRam += ptr;
+                existingWhole.ramthar += rt;
+                existingWhole.tualchhung += tch;
+                existingWhole.total += sum;
+                existingWhole.lastBial = upaBial;
+            } else {
+                wholeFamilyTotals.set(familyId, {
+                    pathianRam: ptr,
+                    ramthar: rt,
+                    tualchhung: tch,
+                    total: sum,
+                    lastBial: upaBial,
+                });
+            }
+
+            const existingBial = bialFamilyTotals[upaBial].get(familyId);
+            if (existingBial) {
+                existingBial.pathianRam += ptr;
+                existingBial.ramthar += rt;
+                existingBial.tualchhung += tch;
+                existingBial.total += sum;
+            } else {
+                bialFamilyTotals[upaBial].set(familyId, {
+                    pathianRam: ptr,
+                    ramthar: rt,
+                    tualchhung: tch,
+                    total: sum,
+                });
+            }
         }
     });
+
+    const buildTopFamilies = (
+        totalsMap: Map<string, { pathianRam: number; ramthar: number; tualchhung: number; total: number; lastBial?: string }>,
+        fixedBial?: string
+    ): TopFamilyContribution[] => {
+        const list: TopFamilyContribution[] = [];
+        totalsMap.forEach((vals, familyId) => {
+            if (vals.total <= 0) return;
+            const meta = familyMetaMap.get(familyId);
+            if (!meta) return;
+            list.push({
+                familyId,
+                name: meta.name,
+                ipSerialNo: meta.ipSerialNo,
+                upaBial: fixedBial || meta.currentBial || vals.lastBial || 'Unassigned',
+                pathianRam: vals.pathianRam,
+                ramthar: vals.ramthar,
+                tualchhung: vals.tualchhung,
+                total: vals.total,
+            });
+        });
+        list.sort((a, b) => {
+            if (b.total !== a.total) return b.total - a.total;
+            return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        });
+        return list.slice(0, 10);
+    };
 
     MONTHS.forEach(m => {
         wholeMonthly[m].contributingFamilies = wholeMonthlyFamilies[m].size;
@@ -991,10 +1060,13 @@ export const fetchDashboardAnalytics = async (year: number): Promise<DashboardAn
 
     Object.keys(byBial).forEach(bialName => {
         byBial[bialName].contributingFamilies = bialFamilySets[bialName].size;
+        byBial[bialName].topFamilies = buildTopFamilies(bialFamilyTotals[bialName], bialName);
         MONTHS.forEach(m => {
             byBial[bialName].monthly[m].contributingFamilies = bialMonthlyFamilySets[bialName][m].size;
         });
     });
+
+    const topFamiliesWholeChurch = buildTopFamilies(wholeFamilyTotals);
 
     const sortedBials = Array.from(bialSet).sort((a, b) =>
         a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
@@ -1013,5 +1085,6 @@ export const fetchDashboardAnalytics = async (year: number): Promise<DashboardAn
             monthly: wholeMonthly,
         },
         byBial,
+        topFamiliesWholeChurch,
     };
 };

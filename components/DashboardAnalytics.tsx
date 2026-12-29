@@ -152,6 +152,24 @@ export const DashboardAnalytics: React.FC<DashboardAnalyticsProps> = ({
     return bialRows.reduce((best, curr) => (curr.total > best.total ? curr : best), bialRows[0]);
   }, [bialRows]);
 
+  const top3Bials = useMemo(() => {
+    return [...bialRows]
+      .filter(b => b.total > 0)
+      .sort((a, b) => {
+        if (b.total !== a.total) return b.total - a.total;
+        return a.upaBial.localeCompare(b.upaBial, undefined, { numeric: true, sensitivity: 'base' });
+      })
+      .slice(0, 3);
+  }, [bialRows]);
+
+  const top10Families = useMemo(() => {
+    if (!analytics) return [];
+    if (selectedScope === 'ALL') {
+      return analytics.topFamiliesWholeChurch || [];
+    }
+    return analytics.byBial[selectedScope]?.topFamilies || [];
+  }, [analytics, selectedScope]);
+
   const maxBialTotal = useMemo(() => {
     const maxVal = bialRows.reduce((acc, b) => Math.max(acc, b.total), 0);
     return maxVal > 0 ? maxVal : 1;
@@ -516,6 +534,153 @@ export const DashboardAnalytics: React.FC<DashboardAnalyticsProps> = ({
                 })}
               </div>
             </div>
+          </div>
+
+          {/* Top 3 Highest Contributing Upa Bials */}
+          <div className="bg-[#0a182e] border border-slate-800 rounded-xl p-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 className="text-lg font-bold text-white">Top 3 Highest Contributing Upa Bials ({analyticsYear})</h3>
+                <p className="text-xs text-slate-400">Highest total contributions across all Upa Bials &bull; Select a card to view its analytics</p>
+              </div>
+            </div>
+
+            {top3Bials.length === 0 ? (
+              <p className="text-sm text-slate-400 py-4 text-center">No Upa Bial contributions recorded for {analyticsYear}.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {top3Bials.map((bial, index) => {
+                  const isSelected = selectedScope === bial.upaBial;
+                  const rankAccent =
+                    index === 0
+                      ? 'text-amber-400'
+                      : index === 1
+                      ? 'text-slate-200'
+                      : 'text-orange-300';
+                  return (
+                    <button
+                      key={bial.upaBial}
+                      type="button"
+                      onClick={() => setSelectedScope(bial.upaBial)}
+                      className={`text-left rounded-xl p-4 border transition-colors ${
+                        isSelected
+                          ? 'bg-[#102442] border-amber-400/70'
+                          : 'bg-[#081222] border-slate-800 hover:bg-[#0e1f3a] hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className={`text-xl font-extrabold tabular-nums ${rankAccent}`}>
+                          #{index + 1}
+                        </span>
+                        <span className="text-xs font-medium text-slate-400 tabular-nums">
+                          {formatPercent(bial.total, analytics.wholeChurch.total)} of total
+                        </span>
+                      </div>
+                      <p className="mt-2 text-base font-bold text-white truncate" title={bial.upaBial}>
+                        {bial.upaBial}
+                      </p>
+                      <p className="mt-1 text-2xl font-bold text-amber-400 tabular-nums">
+                        {formatCurrency(bial.total)}
+                      </p>
+                      <p className="mt-1 text-xs text-slate-400 tabular-nums">
+                        {bial.contributingFamilies} contributing {bial.contributingFamilies === 1 ? 'family' : 'families'}
+                      </p>
+                      <div className="mt-3 pt-2.5 border-t border-slate-800/90 grid grid-cols-3 gap-2 text-xs tabular-nums">
+                        <div>
+                          <span className="block text-sky-300">PTR</span>
+                          <span className="font-semibold text-slate-200">{formatCurrency(bial.pathianRam)}</span>
+                        </div>
+                        <div>
+                          <span className="block text-emerald-300">RT</span>
+                          <span className="font-semibold text-slate-200">{formatCurrency(bial.ramthar)}</span>
+                        </div>
+                        <div>
+                          <span className="block text-amber-300">TCH</span>
+                          <span className="font-semibold text-slate-200">{formatCurrency(bial.tualchhung)}</span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Top 10 Highest Contributing Individual Families */}
+          <div className="bg-[#0a182e] border border-slate-800 rounded-xl overflow-hidden">
+            <div className="p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-lg font-bold text-white">
+                  Top 10 Highest Contributing Families ({analyticsYear})
+                </h3>
+                <p className="text-xs text-slate-400">
+                  {activeSummary.isWholeChurch
+                    ? `Highest individual family contributions across all Upa Bials in ${analyticsYear}`
+                    : `Highest individual family contributions within ${activeSummary.label} in ${analyticsYear}`}
+                </p>
+              </div>
+            </div>
+
+            {top10Families.length === 0 ? (
+              <p className="text-sm text-slate-400 py-8 px-5 text-center">
+                No individual family contributions recorded for {activeSummary.isWholeChurch ? analyticsYear : `${activeSummary.label} in ${analyticsYear}`}.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full divide-y divide-slate-800">
+                  <thead className="bg-[#0f223d]">
+                    <tr>
+                      <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider w-16">Rank</th>
+                      <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">Chhungkua</th>
+                      {activeSummary.isWholeChurch && (
+                        <th scope="col" className="px-4 py-3 text-left text-xs font-bold text-slate-200 uppercase tracking-wider">Upa Bial</th>
+                      )}
+                      <th scope="col" className="px-4 py-3 text-right text-xs font-bold text-sky-300 uppercase tracking-wider">PTR</th>
+                      <th scope="col" className="px-4 py-3 text-right text-xs font-bold text-emerald-300 uppercase tracking-wider">RT</th>
+                      <th scope="col" className="px-4 py-3 text-right text-xs font-bold text-amber-300 uppercase tracking-wider">TCH</th>
+                      <th scope="col" className="px-4 py-3 text-right text-xs font-bold text-white uppercase tracking-wider">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-[#081222] divide-y divide-slate-800 tabular-nums text-sm">
+                    {top10Families.map((fam, idx) => {
+                      const rankColor =
+                        idx === 0
+                          ? 'text-amber-400 font-extrabold'
+                          : idx === 1
+                          ? 'text-slate-100 font-bold'
+                          : idx === 2
+                          ? 'text-orange-300 font-bold'
+                          : 'text-slate-400 font-semibold';
+                      return (
+                        <tr key={fam.familyId} className="hover:bg-[#102442] transition-colors">
+                          <td className={`px-4 py-3 whitespace-nowrap ${rankColor}`}>
+                            #{idx + 1}
+                          </td>
+                          <td className="px-4 py-3 max-w-[170px] sm:max-w-[280px] truncate font-semibold text-white" title={fam.name}>
+                            {fam.name}
+                          </td>
+                          {activeSummary.isWholeChurch && (
+                            <td className="px-4 py-3 whitespace-nowrap text-slate-300">
+                              <button
+                                type="button"
+                                onClick={() => analytics.byBial[fam.upaBial] && setSelectedScope(fam.upaBial)}
+                                className={analytics.byBial[fam.upaBial] ? 'hover:text-amber-300 transition-colors text-left' : 'text-left cursor-default'}
+                              >
+                                {fam.upaBial}
+                              </button>
+                            </td>
+                          )}
+                          <td className="px-4 py-3 whitespace-nowrap text-right text-slate-200">{formatCurrency(fam.pathianRam)}</td>
+                          <td className="px-4 py-3 whitespace-nowrap text-right text-slate-200">{formatCurrency(fam.ramthar)}</td>
+                          <td className="px-4 py-3 whitespace-nowrap text-right text-slate-200">{formatCurrency(fam.tualchhung)}</td>
+                          <td className="px-4 py-3 whitespace-nowrap text-right font-bold text-amber-400">{formatCurrency(fam.total)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           {/* Per-Bial Comparison Table (Whole Bials mode) OR Monthly Table (Single Bial mode) */}

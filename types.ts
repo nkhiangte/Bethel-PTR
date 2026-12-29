@@ -96,6 +96,17 @@ export interface MonthlyBialStats {
   contributingFamilies: number;
 }
 
+export interface TopFamilyContribution {
+  familyId: string;
+  name: string;
+  ipSerialNo: number | null;
+  upaBial: string;
+  pathianRam: number;
+  ramthar: number;
+  tualchhung: number;
+  total: number;
+}
+
 export interface UpaBialAnalyticsSummary {
   upaBial: string;
   pathianRam: number;
@@ -105,6 +116,7 @@ export interface UpaBialAnalyticsSummary {
   contributingFamilies: number;
   assignedFamilies: number;
   monthly: Record<string, MonthlyBialStats>;
+  topFamilies: TopFamilyContribution[];
 }
 
 export interface DashboardAnalyticsData {
@@ -120,4 +132,5 @@ export interface DashboardAnalyticsData {
     monthly: Record<string, MonthlyBialStats>;
   };
   byBial: Record<string, UpaBialAnalyticsSummary>;
+  topFamiliesWholeChurch: TopFamilyContribution[];
 }
