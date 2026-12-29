@@ -85,3 +85,39 @@ export interface BialInfo {
 export interface ArchiveStatus {
   isArchived: boolean;
 }
+
+// For Dashboard Analytics
+export interface MonthlyBialStats {
+  month: string;
+  pathianRam: number;
+  ramthar: number;
+  tualchhung: number;
+  total: number;
+  contributingFamilies: number;
+}
+
+export interface UpaBialAnalyticsSummary {
+  upaBial: string;
+  pathianRam: number;
+  ramthar: number;
+  tualchhung: number;
+  total: number;
+  contributingFamilies: number;
+  assignedFamilies: number;
+  monthly: Record<string, MonthlyBialStats>;
+}
+
+export interface DashboardAnalyticsData {
+  year: number;
+  upaBials: string[];
+  wholeChurch: {
+    pathianRam: number;
+    ramthar: number;
+    tualchhung: number;
+    total: number;
+    contributingFamilies: number;
+    totalAssignedFamilies: number;
+    monthly: Record<string, MonthlyBialStats>;
+  };
+  byBial: Record<string, UpaBialAnalyticsSummary>;
+}

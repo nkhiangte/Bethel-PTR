@@ -37,6 +37,15 @@ service cloud.firestore {
       return exists(archivePath) && get(archivePath).data.isArchived == true;
     }
 
+    // Check if a specific month is locked by admin in settings
+    function isMonthLocked(year, month) {
+      let yearStr = string(year);
+      let monthsPath = /databases/$(database)/documents/settings/$(yearStr)/archive/months;
+      return exists(monthsPath) &&
+             ('lockedMonths' in get(monthsPath).data) &&
+             (month in get(monthsPath).data.lockedMonths);
+    }
+
     // --- COLLECTION RULES ---
 
     // Settings Collection
@@ -92,17 +101,17 @@ service cloud.firestore {
     match /titheLogs/{logId} {
       allow read: if request.auth != null;
       
-      // Create: Year must not be archived AND (Admin OR User assigned to target Bial)
+      // Create: Year must not be archived AND (Admin OR (month not locked AND assigned to target Bial))
       allow create: if !isYearArchived(request.resource.data.year) && 
-                      (isAdmin() || isAssignedToBial(request.resource.data.upaBial));
+                      (isAdmin() || (!isMonthLocked(request.resource.data.year, request.resource.data.month) && isAssignedToBial(request.resource.data.upaBial)));
 
-      // Update: Year must not be archived AND (Admin OR User assigned to target Bial)
+      // Update: Year must not be archived AND (Admin OR (month not locked AND assigned to target Bial))
       allow update: if !isYearArchived(request.resource.data.year) && 
-                      (isAdmin() || isAssignedToBial(request.resource.data.upaBial));
+                      (isAdmin() || (!isMonthLocked(request.resource.data.year, request.resource.data.month) && isAssignedToBial(request.resource.data.upaBial)));
 
-      // Delete: Year must not be archived AND (Admin OR User assigned to existing Bial)
+      // Delete: Year must not be archived AND (Admin OR (month not locked AND assigned to existing Bial))
       allow delete: if !isYearArchived(resource.data.year) && 
-                      (isAdmin() || isAssignedToBial(resource.data.upaBial));
+                      (isAdmin() || (!isMonthLocked(resource.data.year, resource.data.month) && isAssignedToBial(resource.data.upaBial)));
     }
   }
 }

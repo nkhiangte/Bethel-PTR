@@ -29,6 +29,7 @@ interface ImportContributionsModalProps {
     onClose: () => void;
     onImport: (year: number, month: string, upaBial: string, data: ContributionImportData[]) => Promise<ImportResult>;
     isYearLocked: boolean; // New prop
+    lockedMonths?: string[];
 }
 
 const ExcelIcon: React.FC<{className?: string}> = ({ className }) => (
@@ -38,7 +39,7 @@ const ExcelIcon: React.FC<{className?: string}> = ({ className }) => (
 );
 
 
-export const ImportContributionsModal: React.FC<ImportContributionsModalProps> = ({ year, upaBials, selectedBial, onClose, onImport, isYearLocked }) => {
+export const ImportContributionsModal: React.FC<ImportContributionsModalProps> = ({ year, upaBials, selectedBial, onClose, onImport, isYearLocked, lockedMonths = [] }) => {
     const [targetMonth, setTargetMonth] = useState('');
     const [targetBial, setTargetBial] = useState(selectedBial || '');
     const [fileData, setFileData] = useState<ContributionImportData[] | null>(null);
@@ -140,8 +141,10 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
         reader.readAsArrayBuffer(file);
     };
 
+    const isTargetMonthLocked = Boolean(targetMonth && lockedMonths.includes(targetMonth));
+
     const handleImportClick = async () => {
-        if (!fileData || !targetMonth || !targetBial || isYearLocked) return;
+        if (!fileData || !targetMonth || !targetBial || isYearLocked || isTargetMonthLocked) return;
         
         setIsLoading(true);
         setError(null);
@@ -199,8 +202,18 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                             <label htmlFor="import-month" className="block text-sm font-medium text-slate-200 mb-2">Month</label>
                             <select id="import-month" value={targetMonth} onChange={e => setTargetMonth(e.target.value)} className="w-full px-4 py-3 bg-[#0e1f38] text-white border border-slate-700 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed" disabled={isYearLocked}>
                                 <option value="" disabled>Select a Month</option>
-                                {MONTHS.map(m => <option key={m} value={m}>{m}</option>)}
+                                {MONTHS.map(m => {
+                                    const monthLocked = lockedMonths.includes(m);
+                                    return (
+                                        <option key={m} value={m} disabled={monthLocked}>
+                                            {monthLocked ? `${m} (Locked)` : m}
+                                        </option>
+                                    );
+                                })}
                             </select>
+                            {isTargetMonthLocked && (
+                                <p className="mt-1.5 text-xs text-amber-300">This month is locked by Admin and cannot be imported into.</p>
+                            )}
                         </div>
                     </div>
                     
@@ -256,7 +269,7 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                         <button type="button" onClick={onClose} className="w-full sm:w-auto bg-slate-800 text-white border border-slate-700 font-semibold px-6 py-3 rounded-lg hover:bg-slate-700 transition-all">
                             Close
                         </button>
-                        <button type="button" onClick={handleImportClick} disabled={!fileData || !targetMonth || !targetBial || isLoading || isYearLocked} className="w-full sm:w-auto flex items-center justify-center gap-2 bg-green-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-700 transition-all shadow-md disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed">
+                        <button type="button" onClick={handleImportClick} disabled={!fileData || !targetMonth || !targetBial || isLoading || isYearLocked || isTargetMonthLocked} className="w-full sm:w-auto flex items-center justify-center gap-2 bg-green-600 text-white font-semibold px-6 py-3 rounded-lg hover:bg-green-700 transition-all shadow-md disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed">
                             {isLoading ? <><LoadingSpinner message='' className='p-0'/> <span>Importing...</span></> : 'Import Data'}
                         </button>
                     </div>

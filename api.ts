@@ -4,7 +4,7 @@ import firebase from 'firebase/compat/app';
 import 'firebase/compat/auth';
 import 'firebase/compat/firestore';
 import { db } from './firebase.ts';
-import type { Family, Tithe, TitheCategory, AggregateReportData, FamilyYearlyTitheData, YearlyFamilyTotal, FamilyWithTithe, UserDoc, BialInfo, ArchiveStatus } from './types.ts';
+import type { Family, Tithe, TitheCategory, AggregateReportData, FamilyYearlyTitheData, YearlyFamilyTotal, FamilyWithTithe, UserDoc, BialInfo, ArchiveStatus, MonthlyBialStats, UpaBialAnalyticsSummary, DashboardAnalyticsData } from './types.ts';
 import { normalizeFamilyName, sortFamiliesWithPriority, compareFamiliesBySerialNo } from './utils/familySort.ts';
 
 // Fix: Use firebase.User for FirebaseUser type
@@ -82,6 +82,28 @@ export const fetchArchiveStatus = async (year: number): Promise<boolean> => {
 export const updateArchiveStatus = async (year: number, isArchived: boolean): Promise<void> => {
     const docRef = db.collection('settings').doc(String(year)).collection('archive').doc('current');
     await docRef.set({ isArchived: isArchived }, { merge: true });
+};
+
+export const fetchLockedMonths = async (year: number): Promise<string[]> => {
+    const docRef = db.collection('settings').doc(String(year)).collection('archive').doc('months');
+    const docSnap = await docRef.get();
+    if (!docSnap.exists) return [];
+    const data = docSnap.data();
+    return Array.isArray(data?.lockedMonths) ? (data.lockedMonths as string[]) : [];
+};
+
+export const setMonthLockStatus = async (year: number, month: string, shouldLock: boolean): Promise<string[]> => {
+    const docRef = db.collection('settings').doc(String(year)).collection('archive').doc('months');
+    await docRef.set(
+        {
+            lockedMonths: shouldLock
+                ? firebase.firestore.FieldValue.arrayUnion(month)
+                : firebase.firestore.FieldValue.arrayRemove(month),
+            lastUpdated: firebase.firestore.FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+    );
+    return fetchLockedMonths(year);
 };
 
 
@@ -342,6 +364,11 @@ export const importContributions = async (
     upaBial: string,
     contributionsToImport: { name: string; ipSerialNo: number | null; tithe: Tithe }[]
 ): Promise<{ updated: number; created: number; skipped: number; skippedInfo: { name: string, reason: string }[] }> => {
+    const lockedMonths = await fetchLockedMonths(year);
+    if (lockedMonths.includes(month)) {
+        throw new Error(`${month} ${year} is locked by Admin and cannot be modified.`);
+    }
+
     const batch = db.batch();
 
     const familiesQuery = db.collection('families').where('currentBial', '==', upaBial);
@@ -835,4 +862,156 @@ export const fetchBialInfo = async (year: number, upaBial: string): Promise<Bial
 export const deleteBialInfo = async (year: number, upaBial: string): Promise<void> => {
     const bialRef = db.collection('settings').doc(String(year)).collection('bialInfo').doc(upaBial);
     await bialRef.delete();
+};
+
+// --- DASHBOARD ANALYTICS API ---
+
+const createEmptyMonthlyMap = (): Record<string, MonthlyBialStats> => {
+    const map: Record<string, MonthlyBialStats> = {};
+    MONTHS.forEach(month => {
+        map[month] = {
+            month,
+            pathianRam: 0,
+            ramthar: 0,
+            tualchhung: 0,
+            total: 0,
+            contributingFamilies: 0,
+        };
+    });
+    return map;
+};
+
+export const fetchDashboardAnalytics = async (year: number): Promise<DashboardAnalyticsData> => {
+    const [configuredBials, logsSnapshot, familiesSnapshot] = await Promise.all([
+        fetchUpaBials(year),
+        db.collection('titheLogs').where('year', '==', year).get(),
+        db.collection('families').get(),
+    ]);
+
+    const bialSet = new Set<string>(configuredBials);
+    const assignedCounts = new Map<string, number>();
+    let totalAssignedFamilies = 0;
+
+    familiesSnapshot.forEach(doc => {
+        const data = doc.data();
+        const bial = data.currentBial as string | null;
+        if (bial) {
+            assignedCounts.set(bial, (assignedCounts.get(bial) || 0) + 1);
+            totalAssignedFamilies++;
+        }
+    });
+
+    const wholeMonthly = createEmptyMonthlyMap();
+    const wholeMonthlyFamilies: Record<string, Set<string>> = {};
+    const wholeFamilySet = new Set<string>();
+    MONTHS.forEach(m => { wholeMonthlyFamilies[m] = new Set<string>(); });
+
+    const byBial: Record<string, UpaBialAnalyticsSummary> = {};
+    const bialFamilySets: Record<string, Set<string>> = {};
+    const bialMonthlyFamilySets: Record<string, Record<string, Set<string>>> = {};
+
+    const ensureBial = (bialName: string) => {
+        if (!byBial[bialName]) {
+            bialSet.add(bialName);
+            byBial[bialName] = {
+                upaBial: bialName,
+                pathianRam: 0,
+                ramthar: 0,
+                tualchhung: 0,
+                total: 0,
+                contributingFamilies: 0,
+                assignedFamilies: assignedCounts.get(bialName) || 0,
+                monthly: createEmptyMonthlyMap(),
+            };
+            bialFamilySets[bialName] = new Set<string>();
+            bialMonthlyFamilySets[bialName] = {};
+            MONTHS.forEach(m => { bialMonthlyFamilySets[bialName][m] = new Set<string>(); });
+        }
+    };
+
+    configuredBials.forEach(ensureBial);
+
+    let wholePathianRam = 0;
+    let wholeRamthar = 0;
+    let wholeTualchhung = 0;
+
+    logsSnapshot.forEach(doc => {
+        const data = doc.data();
+        const upaBial = data.upaBial as string;
+        const month = data.month as string;
+        const familyId = data.familyId as string;
+        const tithe = (data.tithe || {}) as Partial<Tithe>;
+
+        const ptr = Number(tithe.pathianRam || 0);
+        const rt = Number(tithe.ramthar || 0);
+        const tch = Number(tithe.tualchhung || 0);
+        const sum = ptr + rt + tch;
+
+        if (!upaBial || !month) return;
+        ensureBial(upaBial);
+
+        const bialSummary = byBial[upaBial];
+        bialSummary.pathianRam += ptr;
+        bialSummary.ramthar += rt;
+        bialSummary.tualchhung += tch;
+        bialSummary.total += sum;
+
+        wholePathianRam += ptr;
+        wholeRamthar += rt;
+        wholeTualchhung += tch;
+
+        if (bialSummary.monthly[month]) {
+            bialSummary.monthly[month].pathianRam += ptr;
+            bialSummary.monthly[month].ramthar += rt;
+            bialSummary.monthly[month].tualchhung += tch;
+            bialSummary.monthly[month].total += sum;
+        }
+        if (wholeMonthly[month]) {
+            wholeMonthly[month].pathianRam += ptr;
+            wholeMonthly[month].ramthar += rt;
+            wholeMonthly[month].tualchhung += tch;
+            wholeMonthly[month].total += sum;
+        }
+
+        if (sum > 0 && familyId) {
+            wholeFamilySet.add(familyId);
+            bialFamilySets[upaBial].add(familyId);
+            if (wholeMonthlyFamilies[month]) {
+                wholeMonthlyFamilies[month].add(familyId);
+            }
+            if (bialMonthlyFamilySets[upaBial][month]) {
+                bialMonthlyFamilySets[upaBial][month].add(familyId);
+            }
+        }
+    });
+
+    MONTHS.forEach(m => {
+        wholeMonthly[m].contributingFamilies = wholeMonthlyFamilies[m].size;
+    });
+
+    Object.keys(byBial).forEach(bialName => {
+        byBial[bialName].contributingFamilies = bialFamilySets[bialName].size;
+        MONTHS.forEach(m => {
+            byBial[bialName].monthly[m].contributingFamilies = bialMonthlyFamilySets[bialName][m].size;
+        });
+    });
+
+    const sortedBials = Array.from(bialSet).sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+    );
+
+    return {
+        year,
+        upaBials: sortedBials,
+        wholeChurch: {
+            pathianRam: wholePathianRam,
+            ramthar: wholeRamthar,
+            tualchhung: wholeTualchhung,
+            total: wholePathianRam + wholeRamthar + wholeTualchhung,
+            contributingFamilies: wholeFamilySet.size,
+            totalAssignedFamilies,
+            monthly: wholeMonthly,
+        },
+        byBial,
+    };
 };

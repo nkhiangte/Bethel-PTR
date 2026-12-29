@@ -13,6 +13,10 @@ interface MonthSelectionProps {
   onGoToDashboard: () => void;
   onOpenImportModal: () => void;
   isDataEntryLocked: boolean;
+  isYearLocked?: boolean;
+  lockedMonths?: string[];
+  onToggleMonthLock?: (month: string, shouldLock: boolean) => void;
+  togglingLockMonth?: string | null;
   isAdmin: boolean;
   onExportReport: (type: 'monthly' | 'yearly', format: 'excel' | 'pdf', month?: string) => void;
   onExportBialContributions?: (format: 'excel' | 'pdf') => void;
@@ -39,6 +43,18 @@ const UploadIcon: React.FC<{className?: string}> = ({ className }) => (
     </svg>
 );
 
+const LockClosedIcon: React.FC<{className?: string}> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 20 20" fill="currentColor">
+        <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
+    </svg>
+);
+
+const LockOpenIcon: React.FC<{className?: string}> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 20 20" fill="currentColor">
+        <path d="M10 2a5 5 0 00-5 5v2a2 2 0 00-2 2v5a2 2 0 002 2h10a2 2 0 002-2v-5a2 2 0 00-2-2H7V7a3 3 0 015.905-.75 1 1 0 001.937-.5A5.002 5.002 0 0010 2z" />
+    </svg>
+);
+
 export const MonthSelection: React.FC<MonthSelectionProps> = ({ 
     months, 
     year, 
@@ -49,6 +65,10 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
     onGoToDashboard, 
     onOpenImportModal, 
     isDataEntryLocked,
+    isYearLocked = false,
+    lockedMonths = [],
+    onToggleMonthLock,
+    togglingLockMonth = null,
     isAdmin,
     onExportReport,
     onExportBialContributions,
@@ -165,13 +185,23 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
         </div>
       )}
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6 max-w-4xl mx-auto">
-        {months.map(month => (
-          <div key={month} className="bg-[#0a182e] border border-slate-800 rounded-xl shadow-sm hover:shadow-lg hover:border-amber-500/60 transition-all duration-200 flex flex-col items-center overflow-hidden">
+        {months.map(month => {
+          const isMonthLocked = lockedMonths.includes(month);
+          const isCardLocked = isYearLocked || isMonthLocked;
+          const isToggling = togglingLockMonth === month;
+          return (
+          <div key={month} className={`bg-[#0a182e] border ${isCardLocked ? 'border-amber-500/50' : 'border-slate-800'} rounded-xl shadow-sm hover:shadow-lg hover:border-amber-500/60 transition-all duration-200 flex flex-col items-center overflow-hidden`}>
             <button
                 onClick={() => onSelectMonth(month)}
-                className="w-full p-4 sm:p-6 flex flex-col items-center justify-center gap-2 text-white hover:text-amber-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-500"
+                className="w-full p-4 sm:p-6 flex flex-col items-center justify-center gap-1.5 text-white hover:text-amber-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-amber-500 relative"
             >
                 <span className="text-lg sm:text-xl font-semibold">{month}</span>
+                {isCardLocked && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-300">
+                        <LockClosedIcon className="w-3.5 h-3.5" />
+                        <span>Locked</span>
+                    </span>
+                )}
             </button>
             {isAdmin && (
                 <div className="w-full border-t border-slate-800 flex divide-x divide-slate-800 no-print">
@@ -193,10 +223,26 @@ export const MonthSelection: React.FC<MonthSelectionProps> = ({
                         <PdfIcon className="w-4 h-4" />
                         <span>PDF</span>
                     </button>
+                    {!isYearLocked && onToggleMonthLock && (
+                        <button
+                            type="button"
+                            onClick={() => onToggleMonthLock(month, !isMonthLocked)}
+                            disabled={isToggling}
+                            className={`flex-1 py-2 flex items-center justify-center gap-1 text-[10px] sm:text-xs font-medium transition-colors disabled:opacity-50 ${
+                                isMonthLocked
+                                    ? 'text-amber-300 bg-amber-950/40 hover:bg-amber-950/70'
+                                    : 'text-slate-300 hover:bg-slate-800'
+                            }`}
+                            title={isMonthLocked ? `Unlock ${month}` : `Lock ${month} so other users cannot edit`}
+                        >
+                            {isMonthLocked ? <LockClosedIcon className="w-3.5 h-3.5" /> : <LockOpenIcon className="w-3.5 h-3.5" />}
+                            <span>{isToggling ? '...' : isMonthLocked ? 'Unlock' : 'Lock'}</span>
+                        </button>
+                    )}
                 </div>
             )}
           </div>
-        ))}
+        );})}
       </div>
       {isExporting && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center">

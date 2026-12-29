@@ -22,6 +22,7 @@ import { AllFamiliesManagement } from './components/AllFamiliesManagement.tsx';
 import { ImportContributionsModal } from './components/ImportContributionsModal.tsx';
 import { SearchBar } from './components/SearchBar.tsx';
 import { InstallPWAButton } from './components/InstallPWAButton.tsx';
+import { DashboardAnalytics } from './components/DashboardAnalytics.tsx';
 import * as api from './api.ts';
 import type { Family, TitheCategory, Tithe, AggregateReportData, FamilyWithTithe, User, BialInfo } from './types.ts';
 import { compareFamiliesBySerialNo } from './utils/familySort.ts';
@@ -114,6 +115,8 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
   const [searchTerm, setSearchTerm] = useState('');
 
   const [isYearExplicitlyArchived, setIsYearExplicitlyArchived] = useState<boolean>(false);
+  const [lockedMonths, setLockedMonths] = useState<string[]>([]);
+  const [togglingLockMonth, setTogglingLockMonth] = useState<string | null>(null);
 
 
   // Persist selections to localStorage
@@ -315,6 +318,7 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
     setError(null);
     setSearchTerm('');
     setIsYearExplicitlyArchived(false); 
+    setLockedMonths([]);
 
     // Clear localStorage
     localStorage.removeItem('selectedYear');
@@ -340,12 +344,14 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
       const loadYearData = async () => {
         setIsLoadingBials(true);
         try {
-            const [fetchedBials, archivedStatus] = await Promise.all([
+            const [fetchedBials, archivedStatus, fetchedLockedMonths] = await Promise.all([
                 api.fetchUpaBials(selectedYear),
-                api.fetchArchiveStatus(selectedYear)
+                api.fetchArchiveStatus(selectedYear),
+                api.fetchLockedMonths(selectedYear)
             ]);
             setUpaBials(fetchedBials);
             setIsYearExplicitlyArchived(archivedStatus);
+            setLockedMonths(fetchedLockedMonths);
         } catch (e) {
             console.error(`Failed to load year data:`, e);
         } finally {
@@ -373,10 +379,32 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
     }
   }, [selectedYear, selectedMonth, selectedUpaBial]);
 
-  const isDataEntryLocked = useMemo(() => {
+  const isYearLocked = useMemo(() => {
     if (selectedYear === null) return false;
     return selectedYear < currentYear || isYearExplicitlyArchived;
   }, [selectedYear, currentYear, isYearExplicitlyArchived]);
+
+  const isSelectedMonthLocked = useMemo(() => {
+    if (!selectedMonth) return false;
+    return lockedMonths.includes(selectedMonth);
+  }, [selectedMonth, lockedMonths]);
+
+  const isDataEntryLocked = isYearLocked || isSelectedMonthLocked;
+
+  const handleToggleMonthLock = useCallback(async (month: string, shouldLock: boolean) => {
+    if (!selectedYear || !isAdmin || isYearLocked) return;
+    setTogglingLockMonth(month);
+    setBialExportError(null);
+    try {
+      const updated = await api.setMonthLockStatus(selectedYear, month, shouldLock);
+      setLockedMonths(updated);
+    } catch (e) {
+      console.error('Failed to update month lock status:', e);
+      setBialExportError(`Failed to ${shouldLock ? 'lock' : 'unlock'} ${month}.`);
+    } finally {
+      setTogglingLockMonth(null);
+    }
+  }, [selectedYear, isAdmin, isYearLocked]);
 
   const handleAddFamily = useCallback(async (name: string) => {
     if (!selectedYear || !selectedMonth || !selectedUpaBial || isDataEntryLocked) return;
@@ -535,19 +563,62 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
       );
     }
 
-    if (!selectedYear) return <YearSelection years={YEARS} onSelectYear={setSelectedYear} />;
+    if (!selectedYear) {
+      return (
+        <div>
+          <YearSelection years={YEARS} onSelectYear={setSelectedYear} />
+          <DashboardAnalytics
+            years={YEARS}
+            currentYear={currentYear}
+            assignedBial={assignedBial}
+            isAdmin={isAdmin}
+          />
+        </div>
+      );
+    }
     if (isAdmin && !selectedUpaBial) return <UpaBialSelection upaBials={upaBials} onSelectBial={(bial) => { setBialExportError(null); setSelectedUpaBial(bial); }} onBack={() => setSelectedYear(null)} onGoToDashboard={clearSelections} />;
-    if (!selectedMonth) return <MonthSelection months={MONTHS} year={selectedYear} upaBial={selectedUpaBial} currentYear={currentYear} onSelectMonth={(m) => { setBialExportError(null); setSelectedMonth(m); }} onBack={() => { setBialExportError(null); isAdmin ? setSelectedUpaBial(null) : setSelectedYear(null); }} onGoToDashboard={clearSelections} onOpenImportModal={() => setIsImportContributionsModalOpen(true)} isDataEntryLocked={isDataEntryLocked} isAdmin={isAdmin} onExportReport={handleExportReport} onExportBialContributions={handleExportBialFamilyContributions} exportMessage={bialExportError} onViewYearlyReport={() => setView('yearlyReport')} isExporting={isExporting} />;
+    if (!selectedMonth) return <MonthSelection months={MONTHS} year={selectedYear} upaBial={selectedUpaBial} currentYear={currentYear} onSelectMonth={(m) => { setBialExportError(null); setSelectedMonth(m); }} onBack={() => { setBialExportError(null); isAdmin ? setSelectedUpaBial(null) : setSelectedYear(null); }} onGoToDashboard={clearSelections} onOpenImportModal={() => setIsImportContributionsModalOpen(true)} isDataEntryLocked={isDataEntryLocked} isYearLocked={isYearLocked} lockedMonths={lockedMonths} onToggleMonthLock={handleToggleMonthLock} togglingLockMonth={togglingLockMonth} isAdmin={isAdmin} onExportReport={handleExportReport} onExportBialContributions={handleExportBialFamilyContributions} exportMessage={bialExportError} onViewYearlyReport={() => setView('yearlyReport')} isExporting={isExporting} />;
 
     return (
         <div className="printable-area">
-            <div className="mb-8 p-4 bg-[#0a182e] border border-slate-800 rounded-lg no-print flex justify-between items-center">
+            <div className="mb-8 p-4 bg-[#0a182e] border border-slate-800 rounded-lg no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
                     <h3 className="text-xl font-bold text-white">{selectedUpaBial} &ndash; {selectedMonth} {selectedYear}</h3>
-                    <p className="text-slate-300">Thawhlawm chhunluhna</p>
+                    <p className="text-slate-300">
+                        {isSelectedMonthLocked
+                            ? 'This month is locked by Admin and cannot be edited.'
+                            : isYearLocked
+                                ? 'This year is locked and cannot be edited.'
+                                : 'Thawhlawm chhunluhna'}
+                    </p>
                 </div>
-                <button onClick={() => setSelectedMonth(null)} className="bg-slate-800 text-white border border-slate-700 px-4 py-2 rounded-lg hover:bg-slate-700 transition-colors">Back</button>
+                <div className="flex items-center gap-2">
+                    {isAdmin && !isYearLocked && selectedMonth && (
+                        <button
+                            type="button"
+                            onClick={() => handleToggleMonthLock(selectedMonth, !isSelectedMonthLocked)}
+                            disabled={togglingLockMonth === selectedMonth}
+                            className={`px-4 py-2 rounded-lg font-semibold text-sm transition-colors disabled:opacity-50 ${
+                                isSelectedMonthLocked
+                                    ? 'bg-amber-600 text-white hover:bg-amber-700'
+                                    : 'bg-slate-800 text-amber-300 border border-amber-500/40 hover:bg-slate-700'
+                            }`}
+                        >
+                            {togglingLockMonth === selectedMonth
+                                ? 'Updating...'
+                                : isSelectedMonthLocked
+                                    ? 'Unlock Month'
+                                    : 'Lock Month'}
+                        </button>
+                    )}
+                    <button onClick={() => setSelectedMonth(null)} className="bg-slate-800 text-white border border-slate-700 px-4 py-2 rounded-lg hover:bg-slate-700 transition-colors">Back</button>
+                </div>
             </div>
+            {bialExportError && (
+                <div className="mb-6 p-3 rounded-lg bg-amber-950/70 border border-amber-700/60 text-amber-200 text-sm text-center no-print">
+                    {bialExportError}
+                </div>
+            )}
             
             <div className="flex flex-col-reverse md:flex-row gap-6 mb-6 no-print">
                 <div className="flex-grow">
@@ -674,7 +745,8 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
                 selectedBial={selectedUpaBial}
                 onClose={() => setIsImportContributionsModalOpen(false)}
                 onImport={api.importContributions}
-                isYearLocked={isDataEntryLocked}
+                isYearLocked={isYearLocked}
+                lockedMonths={lockedMonths}
             />
         )}
       </div>
