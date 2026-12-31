@@ -186,17 +186,15 @@ export const fetchFamilies = async (year: number, month: string, upaBial: string
         titheDataMap.set(data.familyId, data.tithe as Tithe);
     });
 
-    // 2. If it's the current year, also include families currently assigned to this upaBial
-    if (year === currentYear) {
-        const currentBialFamiliesQuery = familiesRef.where('currentBial', '==', upaBial);
-        const currentBialFamiliesSnapshot = await currentBialFamiliesQuery.get();
-        currentBialFamiliesSnapshot.forEach(doc => {
-            const family = { id: doc.id, ...doc.data() } as Family;
-            if (!familyIdsInBial.has(family.id)) {
-                familyIdsInBial.add(family.id);
-            }
-        });
-    }
+    // 2. Also include families currently assigned to this upaBial
+    const currentBialFamiliesQuery = familiesRef.where('currentBial', '==', upaBial);
+    const currentBialFamiliesSnapshot = await currentBialFamiliesQuery.get();
+    currentBialFamiliesSnapshot.forEach(doc => {
+        const family = { id: doc.id, ...doc.data() } as Family;
+        if (!familyIdsInBial.has(family.id)) {
+            familyIdsInBial.add(family.id);
+        }
+    });
 
     const uniqueFamilyIds = Array.from(familyIdsInBial);
 
