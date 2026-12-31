@@ -55,8 +55,12 @@ export const fetchUpaBials = async (year: number): Promise<string[]> => {
         }
     }
     
-    await yearDocRef.set({ list: bialsToSeed });
-    return bialsToSeed.sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+    try {
+        await yearDocRef.set({ list: bialsToSeed });
+    } catch (err) {
+        console.warn(`Could not persist Upa Bials seed for ${year}:`, err);
+    }
+    return [...bialsToSeed].sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
 };
 
 export const updateUpaBialsList = async (year: number, newList: string[]): Promise<void> => {

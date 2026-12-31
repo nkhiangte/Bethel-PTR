@@ -51,6 +51,7 @@ service cloud.firestore {
     // Settings Collection
     match /settings/{yearId} {
       allow read: if true;
+      allow write: if isAdmin();
 
       // Bial Info (Overseers)
       match /bialInfo/{bialName} {
