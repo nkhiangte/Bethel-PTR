@@ -625,6 +625,30 @@ export const removeAllFamiliesFromBial = async (year: number, bialName: string):
     }
 };
 
+export const clearYearData = async (year: number): Promise<void> => {
+    const batchSizeLimit = 450;
+    const logsQuery = db.collection('titheLogs').where('year', '==', year);
+    const logsSnap = await logsQuery.get();
+
+    const batches = [];
+    let currentBatch = db.batch();
+    let opCount = 0;
+
+    logsSnap.forEach(doc => {
+        currentBatch.delete(doc.ref);
+        opCount++;
+        if (opCount >= batchSizeLimit) {
+            batches.push(currentBatch.commit());
+            currentBatch = db.batch();
+            opCount = 0;
+        }
+    });
+    if (opCount > 0) {
+        batches.push(currentBatch.commit());
+    }
+    await Promise.all(batches);
+};
+
 export const transferFamily = async (familyId: string, destinationUpaBial: string): Promise<void> => {
     const familyRef = db.collection('families').doc(familyId);
     await familyRef.update({ currentBial: destinationUpaBial });

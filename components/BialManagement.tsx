@@ -242,6 +242,35 @@ export const UpaBialSettings: React.FC<UpaBialSettingsProps> = ({ onBack, onGoTo
                     </form>
                 </div>
 
+                <div className="mb-8 p-6 bg-red-950/30 rounded-lg border border-red-900/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <h3 className="text-lg font-bold text-white">Clear Families &amp; Data for {managementYear}</h3>
+                        <p className="text-xs sm:text-sm text-slate-300">
+                            Removes all contribution logs and resets family assignments for {managementYear} so you can re-import later. Previous years remain completely intact.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={async () => {
+                            if (!window.confirm(`Are you sure you want to clear all family contribution data for ${managementYear}? Previous years will not be affected.`)) return;
+                            setIsLoading(true);
+                            try {
+                                await api.clearYearData(managementYear);
+                                alert(`Successfully cleared all contribution data for ${managementYear}.`);
+                            } catch (err) {
+                                console.error(err);
+                                alert('Failed to clear year data.');
+                            } finally {
+                                setIsLoading(false);
+                            }
+                        }}
+                        disabled={isYearLocked}
+                        className="bg-rose-600 text-white font-semibold px-5 py-3 rounded-lg hover:bg-rose-700 disabled:bg-slate-700 disabled:text-slate-400 whitespace-nowrap text-sm"
+                    >
+                        Clear Families for {managementYear}
+                    </button>
+                </div>
+
                 <div className="bg-[#0a1628] rounded-lg shadow-md overflow-hidden border border-slate-800">
                     <div className="overflow-x-auto">
                         <table className="min-w-full divide-y divide-slate-800">
