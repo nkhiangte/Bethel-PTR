@@ -121,6 +121,8 @@ export const UpaBialSettings: React.FC<UpaBialSettingsProps> = ({ onBack, onGoTo
     const [error, setError] = useState<string | null>(null);
     const [newBialName, setNewBialName] = useState('');
     const [isAdding, setIsAdding] = useState(false);
+    const [statusMessage, setStatusMessage] = useState<string | null>(null);
+    const [confirmClearYear, setConfirmClearYear] = useState(false);
 
     const isYearLocked = managementYear < currentYear;
 
@@ -232,6 +234,19 @@ export const UpaBialSettings: React.FC<UpaBialSettingsProps> = ({ onBack, onGoTo
             <>
                 {error && <div className="text-center p-4 mb-4 bg-red-950/80 text-red-200 border border-red-800 rounded-lg">{error}</div>}
 
+                {statusMessage && (
+                    <div className="mb-4 p-4 bg-emerald-950/70 text-emerald-200 border border-emerald-700/70 rounded-lg text-sm flex items-center justify-between gap-3">
+                        <span>{statusMessage}</span>
+                        <button
+                            type="button"
+                            onClick={() => setStatusMessage(null)}
+                            className="text-emerald-300 hover:text-white font-semibold text-xs"
+                        >
+                            Dismiss
+                        </button>
+                    </div>
+                )}
+
                 <div className="mb-8 p-6 bg-[#0a182e] rounded-lg border border-slate-800">
                     <h3 className="text-lg font-bold text-white mb-3">Add New Upa Bial for {managementYear}</h3>
                     <form onSubmit={handleAddBial} className="flex flex-col sm:flex-row gap-4">
@@ -246,29 +261,56 @@ export const UpaBialSettings: React.FC<UpaBialSettingsProps> = ({ onBack, onGoTo
                     <div>
                         <h3 className="text-lg font-bold text-white">Clear Families &amp; Data for {managementYear}</h3>
                         <p className="text-xs sm:text-sm text-slate-300">
-                            Removes all contribution logs and resets family assignments for {managementYear} so you can re-import later. Previous years remain completely intact.
+                            Removes all families and contribution logs from {managementYear} so you can import fresh names later. Previous years remain completely intact.
                         </p>
                     </div>
-                    <button
-                        type="button"
-                        onClick={async () => {
-                            if (!window.confirm(`Are you sure you want to clear all family contribution data for ${managementYear}? Previous years will not be affected.`)) return;
-                            setIsLoading(true);
-                            try {
-                                await api.clearYearData(managementYear);
-                                alert(`Successfully cleared all contribution data for ${managementYear}.`);
-                            } catch (err) {
-                                console.error(err);
-                                alert('Failed to clear year data.');
-                            } finally {
-                                setIsLoading(false);
-                            }
-                        }}
-                        disabled={isYearLocked}
-                        className="bg-rose-600 text-white font-semibold px-5 py-3 rounded-lg hover:bg-rose-700 disabled:bg-slate-700 disabled:text-slate-400 whitespace-nowrap text-sm"
-                    >
-                        Clear Families for {managementYear}
-                    </button>
+                    {!confirmClearYear ? (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setError(null);
+                                setStatusMessage(null);
+                                setConfirmClearYear(true);
+                            }}
+                            disabled={isYearLocked}
+                            className="bg-rose-600 text-white font-semibold px-5 py-3 rounded-lg hover:bg-rose-700 disabled:bg-slate-700 disabled:text-slate-400 whitespace-nowrap text-sm"
+                        >
+                            Clear Families for {managementYear}
+                        </button>
+                    ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={async () => {
+                                    setIsLoading(true);
+                                    setError(null);
+                                    try {
+                                        const res = await api.clearYearData(managementYear);
+                                        setConfirmClearYear(false);
+                                        setStatusMessage(
+                                            `Cleared ${res.unassignedFamilies} family assignment(s) and ${res.deletedLogs} contribution log(s) for ${managementYear}. Previous years remain intact.`
+                                        );
+                                    } catch (err) {
+                                        console.error(err);
+                                        setError(`Failed to clear family data for ${managementYear}.`);
+                                        setConfirmClearYear(false);
+                                    } finally {
+                                        setIsLoading(false);
+                                    }
+                                }}
+                                className="bg-rose-600 text-white font-semibold px-4 py-2.5 rounded-lg hover:bg-rose-700 whitespace-nowrap text-sm"
+                            >
+                                Confirm Clear {managementYear}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setConfirmClearYear(false)}
+                                className="bg-slate-800 text-slate-200 border border-slate-700 font-semibold px-4 py-2.5 rounded-lg hover:bg-slate-700 whitespace-nowrap text-sm"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 <div className="bg-[#0a1628] rounded-lg shadow-md overflow-hidden border border-slate-800">

@@ -173,28 +173,45 @@ export const fetchFamilies = async (year: number, month: string, upaBial: string
     const familyIdsInBial = new Set<string>();
     const titheDataMap = new Map<string, Tithe>();
 
-    // 1. Get families based on existing tithe logs for the specific year, month, and upaBial
-    const logsQuery = titheLogsRef
-        .where('year', '==', year)
-        .where('month', '==', month)
-        .where('upaBial', '==', upaBial);
-    const logsSnapshot = await logsQuery.get();
+    if (year < currentYear) {
+        // For past years, reconstruct the Bial's family list strictly from that year's titheLogs
+        // so clearing or updating current-year (e.g. 2027) families keeps previous years intact.
+        const yearLogsQuery = titheLogsRef
+            .where('year', '==', year)
+            .where('upaBial', '==', upaBial);
+        const yearLogsSnapshot = await yearLogsQuery.get();
 
-    logsSnapshot.forEach(doc => {
-        const data = doc.data();
-        familyIdsInBial.add(data.familyId);
-        titheDataMap.set(data.familyId, data.tithe as Tithe);
-    });
+        yearLogsSnapshot.forEach(doc => {
+            const data = doc.data();
+            familyIdsInBial.add(data.familyId);
+            if (data.month === month) {
+                titheDataMap.set(data.familyId, data.tithe as Tithe);
+            }
+        });
+    } else {
+        // 1. Get families based on existing tithe logs for the specific year, month, and upaBial
+        const logsQuery = titheLogsRef
+            .where('year', '==', year)
+            .where('month', '==', month)
+            .where('upaBial', '==', upaBial);
+        const logsSnapshot = await logsQuery.get();
 
-    // 2. Also include families currently assigned to this upaBial
-    const currentBialFamiliesQuery = familiesRef.where('currentBial', '==', upaBial);
-    const currentBialFamiliesSnapshot = await currentBialFamiliesQuery.get();
-    currentBialFamiliesSnapshot.forEach(doc => {
-        const family = { id: doc.id, ...doc.data() } as Family;
-        if (!familyIdsInBial.has(family.id)) {
-            familyIdsInBial.add(family.id);
-        }
-    });
+        logsSnapshot.forEach(doc => {
+            const data = doc.data();
+            familyIdsInBial.add(data.familyId);
+            titheDataMap.set(data.familyId, data.tithe as Tithe);
+        });
+
+        // 2. Also include families currently assigned to this upaBial
+        const currentBialFamiliesQuery = familiesRef.where('currentBial', '==', upaBial);
+        const currentBialFamiliesSnapshot = await currentBialFamiliesQuery.get();
+        currentBialFamiliesSnapshot.forEach(doc => {
+            const family = { id: doc.id, ...doc.data() } as Family;
+            if (!familyIdsInBial.has(family.id)) {
+                familyIdsInBial.add(family.id);
+            }
+        });
+    }
 
     const uniqueFamilyIds = Array.from(familyIdsInBial);
 
@@ -625,12 +642,15 @@ export const removeAllFamiliesFromBial = async (year: number, bialName: string):
     }
 };
 
-export const clearYearData = async (year: number): Promise<void> => {
+export const clearYearData = async (year: number): Promise<{ deletedLogs: number; unassignedFamilies: number }> => {
+    const currentYearNum = new Date().getFullYear();
     const batchSizeLimit = 450;
+
+    // 1. Delete all tithe logs for the target year
     const logsQuery = db.collection('titheLogs').where('year', '==', year);
     const logsSnap = await logsQuery.get();
 
-    const batches = [];
+    const logBatches: Promise<void>[] = [];
     let currentBatch = db.batch();
     let opCount = 0;
 
@@ -638,15 +658,47 @@ export const clearYearData = async (year: number): Promise<void> => {
         currentBatch.delete(doc.ref);
         opCount++;
         if (opCount >= batchSizeLimit) {
-            batches.push(currentBatch.commit());
+            logBatches.push(currentBatch.commit());
             currentBatch = db.batch();
             opCount = 0;
         }
     });
     if (opCount > 0) {
-        batches.push(currentBatch.commit());
+        logBatches.push(currentBatch.commit());
     }
-    await Promise.all(batches);
+    await Promise.all(logBatches);
+
+    // 2. For the current (or future) year, unassign currentBial on all families so the year starts blank
+    // while keeping family documents and previous years' titheLogs intact.
+    let unassignedFamilies = 0;
+    if (year >= currentYearNum) {
+        const familiesSnap = await db.collection('families').get();
+        const famBatches: Promise<void>[] = [];
+        let famBatch = db.batch();
+        let famOpCount = 0;
+
+        familiesSnap.forEach(doc => {
+            if (doc.data().currentBial) {
+                famBatch.update(doc.ref, { currentBial: null });
+                famOpCount++;
+                unassignedFamilies++;
+                if (famOpCount >= batchSizeLimit) {
+                    famBatches.push(famBatch.commit());
+                    famBatch = db.batch();
+                    famOpCount = 0;
+                }
+            }
+        });
+        if (famOpCount > 0) {
+            famBatches.push(famBatch.commit());
+        }
+        await Promise.all(famBatches);
+    }
+
+    return {
+        deletedLogs: logsSnap.size,
+        unassignedFamilies,
+    };
 };
 
 export const transferFamily = async (familyId: string, destinationUpaBial: string): Promise<void> => {
