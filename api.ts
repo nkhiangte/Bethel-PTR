@@ -330,35 +330,44 @@ export const importFamilies = async (
     const batch = db.batch();
     const familiesRef = db.collection('families');
     
-    // 1. Fetch assigned families in this Bial to avoid duplicates (and allow updating phone numbers)
+    // 1. Group assigned families in this Bial by normalized name
+    // (arrays preserve distinct families that share the same name with different S/N)
     const assignedSnap = await familiesRef.where('currentBial', '==', upaBial).get();
-    const assignedMap = new Map<string, firebase.firestore.QueryDocumentSnapshot<firebase.firestore.DocumentData>>();
+    const assignedByName = new Map<string, firebase.firestore.QueryDocumentSnapshot<firebase.firestore.DocumentData>[]>();
     assignedSnap.forEach(doc => {
-        assignedMap.set(normalizeFamilyName(doc.data().name || ''), doc);
+        const key = normalizeFamilyName(doc.data().name || '');
+        const list = assignedByName.get(key) || [];
+        list.push(doc);
+        assignedByName.set(key, list);
     });
 
-    // 2. Fetch ALL unassigned families to reuse them if names match
+    // 2. Group ALL unassigned families by normalized name to reuse them accurately
     const unassignedSnap = await familiesRef.where('currentBial', '==', null).get();
-    const unassignedMap = new Map<string, firebase.firestore.QueryDocumentSnapshot<firebase.firestore.DocumentData>>();
+    const unassignedByName = new Map<string, firebase.firestore.QueryDocumentSnapshot<firebase.firestore.DocumentData>[]>();
     unassignedSnap.forEach(doc => {
-        unassignedMap.set(normalizeFamilyName(doc.data().name || ''), doc);
+        const key = normalizeFamilyName(doc.data().name || '');
+        const list = unassignedByName.get(key) || [];
+        list.push(doc);
+        unassignedByName.set(key, list);
     });
     
-    // Deduplicate import list
+    // 3. Deduplicate import list by (normalized name + serial number)
+    // so two different families with the exact same name and different S/N are both imported.
     const uniqueFamiliesFromFile = new Map<string, { name: string; ipSerialNo: number | null; phone: string | null }>();
     for (const family of familiesToImport) {
-        const cleanedName = family.name.trim().replace(/\s+/g, ' ');
-        const key = normalizeFamilyName(cleanedName);
-        const normalizedPhone = normalizePhoneInput(family.phone);
+        const cleanedName = family.name.replace(/[\u200B-\u200D\uFEFF]/g, '').trim().replace(/\s+/g, ' ');
+        const nameKey = normalizeFamilyName(cleanedName);
         if (!cleanedName) continue;
-        if (!uniqueFamiliesFromFile.has(key)) {
-            uniqueFamiliesFromFile.set(key, {
+        const dedupeKey = family.ipSerialNo !== null ? `${nameKey}__sn:${family.ipSerialNo}` : `${nameKey}__nosn`;
+        const normalizedPhone = normalizePhoneInput(family.phone);
+        if (!uniqueFamiliesFromFile.has(dedupeKey)) {
+            uniqueFamiliesFromFile.set(dedupeKey, {
                 name: cleanedName,
                 ipSerialNo: family.ipSerialNo,
                 phone: normalizedPhone,
             });
-        } else if (normalizedPhone && !uniqueFamiliesFromFile.get(key)!.phone) {
-            uniqueFamiliesFromFile.get(key)!.phone = normalizedPhone;
+        } else if (normalizedPhone && !uniqueFamiliesFromFile.get(dedupeKey)!.phone) {
+            uniqueFamiliesFromFile.get(dedupeKey)!.phone = normalizedPhone;
         }
     }
     
@@ -366,43 +375,107 @@ export const importFamilies = async (
     let skippedCount = 0;
     let reactivatedCount = 0;
     let updatedCount = 0;
+    const usedAssignedIds = new Set<string>();
 
-    for (const family of uniqueFamiliesFromFile.values()) {
+    const entries = Array.from(uniqueFamiliesFromFile.values());
+
+    // Process exact serial-number matches against existing assigned/unassigned docs first
+    // so duplicate-name records claim the right document.
+    const matchAssignedDoc = (nameKey: string, ipSerialNo: number | null) => {
+        const list = assignedByName.get(nameKey);
+        if (!list) return undefined;
+        const unused = list.filter(d => !usedAssignedIds.has(d.id));
+        if (unused.length === 0) return undefined;
+        if (ipSerialNo !== null) {
+            const exactSerial = unused.find(d => d.data().ipSerialNo === ipSerialNo);
+            if (exactSerial) return exactSerial;
+            const noSerial = unused.find(d => d.data().ipSerialNo === null || d.data().ipSerialNo === undefined);
+            if (noSerial) return noSerial;
+            return undefined;
+        }
+        return unused[0];
+    };
+
+    const takeUnassignedDoc = (nameKey: string, ipSerialNo: number | null) => {
+        const list = unassignedByName.get(nameKey);
+        if (!list || list.length === 0) return undefined;
+        let idx = -1;
+        if (ipSerialNo !== null) {
+            idx = list.findIndex(d => d.data().ipSerialNo === ipSerialNo);
+        }
+        if (idx === -1) idx = 0;
+        const [doc] = list.splice(idx, 1);
+        return doc;
+    };
+
+    // Pass 1: Match already-assigned families with exact serial numbers first
+    const remaining: typeof entries = [];
+    for (const family of entries) {
         const nameKey = normalizeFamilyName(family.name);
-        
-        if (assignedMap.has(nameKey)) {
-            const existingDoc = assignedMap.get(nameKey)!;
-            const existingPhone = normalizePhoneInput(existingDoc.data().phone);
+        const list = assignedByName.get(nameKey);
+        const exactMatch = (family.ipSerialNo !== null && list)
+            ? list.find(d => !usedAssignedIds.has(d.id) && d.data().ipSerialNo === family.ipSerialNo)
+            : undefined;
+
+        if (exactMatch) {
+            usedAssignedIds.add(exactMatch.id);
+            const existingPhone = normalizePhoneInput(exactMatch.data().phone);
             if (family.phone && family.phone !== existingPhone) {
-                batch.update(existingDoc.ref, { phone: family.phone });
+                batch.update(exactMatch.ref, { phone: family.phone });
                 updatedCount++;
             } else {
                 skippedCount++;
             }
-        } else if (unassignedMap.has(nameKey)) {
-            // Reactivate existing unassigned family
-            const doc = unassignedMap.get(nameKey)!;
-            const updatePayload: { currentBial: string; ipSerialNo: number | null; phone?: string | null } = {
-                currentBial: upaBial,
-                ipSerialNo: family.ipSerialNo,
-            };
-            if (family.phone !== null) {
+        } else {
+            remaining.push(family);
+        }
+    }
+
+    // Pass 2: Match remaining assigned (unnumbered/no-serial), reactivate unassigned, or create new
+    for (const family of remaining) {
+        const nameKey = normalizeFamilyName(family.name);
+        const existingDoc = matchAssignedDoc(nameKey, family.ipSerialNo);
+        
+        if (existingDoc) {
+            usedAssignedIds.add(existingDoc.id);
+            const existingData = existingDoc.data();
+            const existingPhone = normalizePhoneInput(existingData.phone);
+            const updatePayload: { phone?: string | null; ipSerialNo?: number | null } = {};
+            if (family.phone && family.phone !== existingPhone) {
                 updatePayload.phone = family.phone;
             }
-            batch.update(doc.ref, updatePayload);
-            reactivatedCount++;
-            unassignedMap.delete(nameKey);
+            if (family.ipSerialNo !== null && (existingData.ipSerialNo === null || existingData.ipSerialNo === undefined)) {
+                updatePayload.ipSerialNo = family.ipSerialNo;
+            }
+            if (Object.keys(updatePayload).length > 0) {
+                batch.update(existingDoc.ref, updatePayload);
+                updatedCount++;
+            } else {
+                skippedCount++;
+            }
         } else {
-            // Create new
-            const newFamilyRef = familiesRef.doc();
-            batch.set(newFamilyRef, {
-                name: family.name,
-                currentBial: upaBial,
-                ipSerialNo: family.ipSerialNo,
-                phone: family.phone,
-                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-            });
-            addedCount++;
+            const unassignedDoc = takeUnassignedDoc(nameKey, family.ipSerialNo);
+            if (unassignedDoc) {
+                const updatePayload: { currentBial: string; ipSerialNo: number | null; phone?: string | null } = {
+                    currentBial: upaBial,
+                    ipSerialNo: family.ipSerialNo,
+                };
+                if (family.phone !== null) {
+                    updatePayload.phone = family.phone;
+                }
+                batch.update(unassignedDoc.ref, updatePayload);
+                reactivatedCount++;
+            } else {
+                const newFamilyRef = familiesRef.doc();
+                batch.set(newFamilyRef, {
+                    name: family.name,
+                    currentBial: upaBial,
+                    ipSerialNo: family.ipSerialNo,
+                    phone: family.phone,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                });
+                addedCount++;
+            }
         }
     }
 

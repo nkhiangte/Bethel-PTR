@@ -1,8 +1,9 @@
 
 import React, { useRef } from 'react';
 import { read, utils, writeFile } from 'xlsx';
-import { isGarbledFamilyName } from '../utils/familySort.ts';
 import { normalizePhoneInput } from '../utils/phone.ts';
+
+const BINARY_NOISE_REGEX = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\uFFFD]/;
 
 interface FamilyImportData {
   name: string;
@@ -106,15 +107,32 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
         );
         const startRow = looksLikeHeader ? 1 : 0;
 
+        const skippedRows: string[] = [];
         for (let i = startRow; i < jsonData.length; i++) {
             const row = jsonData[i];
             if (!row || row.length === 0) continue;
-            
-            const name = row[nameColIndex] ? String(row[nameColIndex]).trim().replace(/\s+/g, ' ') : '';
-            if (!name || isGarbledFamilyName(name)) continue;
 
             const serialNoRaw = serialColIndex !== -1 ? row[serialColIndex] : null;
-            const serialNo = (serialNoRaw !== null && !isNaN(parseInt(serialNoRaw, 10))) ? parseInt(serialNoRaw, 10) : null;
+            const parsedSerial = (serialNoRaw !== null && serialNoRaw !== undefined && String(serialNoRaw).trim() !== '')
+                ? parseInt(String(serialNoRaw).trim(), 10)
+                : NaN;
+            const serialNo = !isNaN(parsedSerial) ? parsedSerial : null;
+
+            const rawName = row[nameColIndex];
+            const name = (rawName !== null && rawName !== undefined)
+                ? String(rawName).replace(/[\u200B-\u200D\uFEFF]/g, '').trim().replace(/\s+/g, ' ')
+                : '';
+
+            if (!name) {
+                if (serialNo !== null) {
+                    skippedRows.push(`Row ${i + 1} (S/N ${serialNo}): empty name`);
+                }
+                continue;
+            }
+            if (BINARY_NOISE_REGEX.test(name)) {
+                skippedRows.push(`Row ${i + 1}${serialNo !== null ? ` (S/N ${serialNo})` : ''}: unreadable characters`);
+                continue;
+            }
 
             const phoneRaw = phoneColIndex !== -1 ? row[phoneColIndex] : null;
             const phone = normalizePhoneInput(phoneRaw);
@@ -123,7 +141,12 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
         }
         
         if (familiesToImport.length > 0) {
-            onImport(familiesToImport, (message) => alert(message));
+            onImport(familiesToImport, (message) => {
+                const fullMessage = skippedRows.length > 0
+                    ? `${message}\n\nSkipped in file:\n${skippedRows.join('\n')}`
+                    : message;
+                alert(fullMessage);
+            });
         } else {
             alert('No valid family names found. Please check that the file is a clean Excel or CSV spreadsheet.');
         }
