@@ -1,6 +1,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import type { FamilyWithTithe, TitheCategory } from '../types.ts';
+import { formatPhoneDisplay, normalizePhoneInput } from '../utils/phone.ts';
 
 interface TitheRowProps {
   family: FamilyWithTithe;
@@ -11,8 +12,10 @@ interface TitheRowProps {
   onUnassignFamily: (familyId: string) => void; // New prop
   onUpdateFamilyName: (familyId: string, newName: string) => void;
   onUpdateIpSerialNo: (familyId: string, newSerial: number | null) => void;
+  onUpdatePhone: (familyId: string, newPhone: string | null) => void;
   onOpenTitheModal: (family: FamilyWithTithe) => void;
   onOpenTransferModal: (family: FamilyWithTithe) => void;
+  onOpenContactModal: (family: FamilyWithTithe) => void;
   onClearTithe: (familyId: string) => void;
   onViewFamilyReport: (family: {id: string, name: string}) => void;
   formatCurrency: (value: number) => string;
@@ -75,6 +78,12 @@ const TransferIcon: React.FC<{className?: string}> = ({ className }) => (
 );
 
 
+const PhoneSmallIcon: React.FC<{className?: string}> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+    </svg>
+);
+
 export const TitheRow: React.FC<TitheRowProps> = ({ 
     family,
     isSelected, 
@@ -84,8 +93,10 @@ export const TitheRow: React.FC<TitheRowProps> = ({
     onUnassignFamily, // Use new prop
     onUpdateFamilyName,
     onUpdateIpSerialNo,
+    onUpdatePhone,
     onOpenTitheModal,
     onOpenTransferModal,
+    onOpenContactModal,
     onClearTithe,
     onViewFamilyReport,
     formatCurrency,
@@ -96,6 +107,7 @@ export const TitheRow: React.FC<TitheRowProps> = ({
     const [isEditing, setIsEditing] = useState(false);
     const [editedName, setEditedName] = useState(family.name);
     const [editedSerial, setEditedSerial] = useState(family.ipSerialNo?.toString() ?? '');
+    const [editedPhone, setEditedPhone] = useState(family.phone ?? '');
 
     const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -106,8 +118,19 @@ export const TitheRow: React.FC<TitheRowProps> = ({
         }
     }, [isEditing]);
 
+    useEffect(() => {
+        if (!isEditing) {
+            setEditedName(family.name);
+            setEditedSerial(family.ipSerialNo?.toString() ?? '');
+            setEditedPhone(family.phone ?? '');
+        }
+    }, [family.name, family.ipSerialNo, family.phone, isEditing]);
+
     const handleEditClick = () => {
-        if (isDataEntryLocked) return; 
+        if (isDataEntryLocked) return;
+        setEditedName(family.name);
+        setEditedSerial(family.ipSerialNo?.toString() ?? '');
+        setEditedPhone(family.phone ?? '');
         setIsEditing(true);
     };
     
@@ -115,6 +138,7 @@ export const TitheRow: React.FC<TitheRowProps> = ({
         setIsEditing(false);
         setEditedName(family.name);
         setEditedSerial(family.ipSerialNo?.toString() ?? '');
+        setEditedPhone(family.phone ?? '');
     };
     
     const handleSaveClick = () => {
@@ -122,6 +146,8 @@ export const TitheRow: React.FC<TitheRowProps> = ({
 
         const newName = editedName.trim();
         const newSerial = editedSerial.trim() === '' ? null : parseInt(editedSerial, 10);
+        const trimmedPhone = editedPhone.trim();
+        const newPhone = trimmedPhone === '' ? null : normalizePhoneInput(trimmedPhone);
         
         if (newName === '') {
             alert('Chhungkua hming a ruak thei lo.');
@@ -133,12 +159,20 @@ export const TitheRow: React.FC<TitheRowProps> = ({
             alert('Serial number must be a valid number.');
             return;
         }
+
+        if (trimmedPhone !== '' && !newPhone) {
+            alert('Please enter a valid phone number.');
+            return;
+        }
         
         if (newName !== family.name) {
             onUpdateFamilyName(family.id, newName);
         }
         if (newSerial !== family.ipSerialNo) {
             onUpdateIpSerialNo(family.id, newSerial);
+        }
+        if (newPhone !== (family.phone ?? null)) {
+            onUpdatePhone(family.id, newPhone);
         }
         setIsEditing(false);
     };
@@ -205,25 +239,54 @@ export const TitheRow: React.FC<TitheRowProps> = ({
                 )}
             </td>
             {/* Family Name */}
-            <td className="px-2 py-2 sm:px-3 text-base font-medium text-white max-w-[12rem] sm:max-w-xs">
+            <td className="px-2 py-2 sm:px-3 text-base font-medium text-white max-w-[14rem] sm:max-w-xs">
                 {isEditing ? (
-                    <input 
-                        ref={nameInputRef}
-                        type="text"
-                        value={editedName}
-                        onChange={(e) => setEditedName(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        className="w-full bg-[#0d1d35] text-white border border-amber-500 rounded-md px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
-                        disabled={isDataEntryLocked} 
-                    />
+                    <div className="flex flex-col gap-1.5">
+                        <input 
+                            ref={nameInputRef}
+                            type="text"
+                            value={editedName}
+                            onChange={(e) => setEditedName(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            placeholder="Family name"
+                            className="w-full bg-[#0d1d35] text-white border border-amber-500 rounded-md px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none text-sm"
+                            disabled={isDataEntryLocked} 
+                        />
+                        <input
+                            type="tel"
+                            inputMode="tel"
+                            value={editedPhone}
+                            onChange={(e) => setEditedPhone(e.target.value)}
+                            onKeyDown={handleKeyDown}
+                            placeholder="Phone number"
+                            className="w-full bg-[#0d1d35] text-white placeholder-slate-400 border border-slate-600 rounded-md px-2 py-1 focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-xs"
+                            disabled={isDataEntryLocked}
+                        />
+                    </div>
                 ) : (
                     <button
                         type="button"
-                        onClick={() => onViewFamilyReport({ id: family.id, name: family.name })}
-                        className="block w-full truncate text-left font-medium text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
-                        title={`View & export ${selectedYear} contributions for ${family.name}`}
+                        onClick={() => onOpenContactModal(family)}
+                        className="group/link flex flex-col w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                        title={
+                            family.phone
+                                ? `Call or WhatsApp ${family.name} (${formatPhoneDisplay(family.phone)})`
+                                : `Add phone number or view options for ${family.name}`
+                        }
                     >
-                        {family.name}
+                        <span className="inline-flex items-center gap-1.5 max-w-full">
+                            <span className="truncate font-medium text-white group-hover/link:text-amber-400 group-hover/link:underline">
+                                {family.name}
+                            </span>
+                            {family.phone && (
+                                <PhoneSmallIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0 no-print" />
+                            )}
+                        </span>
+                        {family.phone && (
+                            <span className="text-xs text-slate-400 group-hover/link:text-slate-300 tabular-nums truncate no-print">
+                                {formatPhoneDisplay(family.phone)}
+                            </span>
+                        )}
                     </button>
                 )}
             </td>

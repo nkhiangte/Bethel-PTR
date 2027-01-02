@@ -13,8 +13,10 @@ interface TitheTableProps {
   onBulkRemoveFamilies: (familyIds: string[]) => void;
   onUpdateFamilyName: (familyId: string, newName: string) => void;
   onUpdateIpSerialNo: (familyId: string, newSerial: number | null) => void;
+  onUpdatePhone: (familyId: string, newPhone: string | null) => void;
   onOpenTitheModal: (family: FamilyWithTithe) => void;
   onOpenTransferModal: (family: FamilyWithTithe) => void;
+  onOpenContactModal: (family: FamilyWithTithe) => void;
   onClearTithe: (familyId: string) => void;
   onViewFamilyReport: (family: {id: string; name: string}) => void;
   currentYear: number;
@@ -35,8 +37,10 @@ export const TitheTable: React.FC<TitheTableProps> = ({
     onBulkRemoveFamilies,
     onUpdateFamilyName,
     onUpdateIpSerialNo,
+    onUpdatePhone,
     onOpenTitheModal,
     onOpenTransferModal,
+    onOpenContactModal,
     onClearTithe,
     onViewFamilyReport,
     currentYear, 
@@ -181,8 +185,10 @@ export const TitheTable: React.FC<TitheTableProps> = ({
                 onUnassignFamily={onUnassignFamily} // Pass to row
                 onUpdateFamilyName={onUpdateFamilyName}
                 onUpdateIpSerialNo={onUpdateIpSerialNo}
+                onUpdatePhone={onUpdatePhone}
                 onOpenTitheModal={onOpenTitheModal}
                 onOpenTransferModal={onOpenTransferModal}
+                onOpenContactModal={onOpenContactModal}
                 onClearTithe={onClearTithe}
                 onViewFamilyReport={onViewFamilyReport}
                 formatCurrency={formatCurrency}

@@ -8,6 +8,7 @@ import { TitheTable } from './components/TitheTable.tsx';
 import { ImportFamilies } from './components/ImportFamilies.tsx';
 import { TitheModal } from './components/TitheModal.tsx';
 import { TransferFamilyModal } from './components/TransferFamilyModal.tsx';
+import { FamilyContactModal } from './components/FamilyContactModal.tsx';
 import { AggregateReport } from './components/AggregateReport.tsx';
 import { YearSelection } from './components/YearSelection.tsx';
 import { MonthSelection } from './components/MonthSelection.tsx';
@@ -91,7 +92,8 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
   const [currentBialInfo, setCurrentBialInfo] = useState<BialInfo | null>(null);
   
   const [familyForModal, setFamilyForModal] = useState<FamilyWithTithe | null>(null);
-  const [familyToTransfer, setFamilyToTransfer] = useState<Family | null>(null); 
+  const [familyToTransfer, setFamilyToTransfer] = useState<Family | null>(null);
+  const [familyForContact, setFamilyForContact] = useState<FamilyWithTithe | null>(null);
   const [familyForReport, setFamilyForReport] = useState<{
     id: string;
     name: string;
@@ -406,11 +408,11 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
     }
   }, [selectedYear, isAdmin, isYearLocked]);
 
-  const handleAddFamily = useCallback(async (name: string) => {
+  const handleAddFamily = useCallback(async (name: string, phone?: string | null) => {
     if (!selectedYear || !selectedMonth || !selectedUpaBial || isDataEntryLocked) return;
     setIsLoading(true);
     try {
-      await api.addFamily(selectedYear, selectedMonth, selectedUpaBial, name.trim());
+      await api.addFamily(selectedYear, selectedMonth, selectedUpaBial, name.trim(), phone);
       const updatedFamilies = await api.fetchFamilies(selectedYear, selectedMonth, selectedUpaBial);
       setFamilies(updatedFamilies);
     } catch (e: any) {
@@ -420,22 +422,23 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
     }
   }, [selectedYear, selectedMonth, selectedUpaBial, isDataEntryLocked]);
 
-  const handleImportFamilies = useCallback(async (familiesToImport: { name: string; ipSerialNo: number | null }[], onResult: (message: string) => void) => {
+  const handleImportFamilies = useCallback(async (familiesToImport: { name: string; ipSerialNo: number | null; phone?: string | null }[], onResult: (message: string) => void) => {
     if (!selectedYear || !selectedUpaBial || isDataEntryLocked) return;
     setIsLoading(true);
     try {
-        const { added, skipped, reactivated } = await api.importFamilies(selectedYear, selectedUpaBial, familiesToImport);
+        const { added, skipped, reactivated, updated } = await api.importFamilies(selectedYear, selectedUpaBial, familiesToImport);
         let message = '';
         if (added > 0) message += `${added} new families added. `;
         if (reactivated > 0) message += `${reactivated} previously unassigned families reactivated. `;
+        if (updated > 0) message += `${updated} phone numbers updated. `;
         if (skipped > 0) message += `${skipped} families skipped (already in this Bial).`;
         
         if (!message) message = 'No changes made.';
         
         onResult(message);
         if (selectedMonth) {
-            const updated = await api.fetchFamilies(selectedYear, selectedMonth, selectedUpaBial);
-            setFamilies(updated);
+            const updatedList = await api.fetchFamilies(selectedYear, selectedMonth, selectedUpaBial);
+            setFamilies(updatedList);
         }
     } catch (e) {
         alert('Import failed.');
@@ -443,6 +446,26 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
         setIsLoading(false);
     }
   }, [selectedYear, selectedMonth, selectedUpaBial, isDataEntryLocked]);
+
+  const handleUpdateFamilyPhone = useCallback(async (familyId: string, phone: string | null) => {
+    await api.updateFamilyDetails(familyId, { phone });
+    setFamilies(prev => prev.map(f => f.id === familyId ? { ...f, phone } : f));
+    setFamilyForContact(prev => (prev && prev.id === familyId ? { ...prev, phone } : prev));
+  }, []);
+
+  const handleImportContributions = useCallback(async (
+    year: number,
+    month: string,
+    upaBial: string,
+    data: { name: string; ipSerialNo: number | null; phone?: string | null; tithe: Tithe }[]
+  ) => {
+    const res = await api.importContributions(year, month, upaBial, data);
+    if (selectedYear === year && selectedMonth === month && selectedUpaBial === upaBial) {
+      const refreshed = await api.fetchFamilies(year, month, upaBial);
+      setFamilies(refreshed);
+    }
+    return res;
+  }, [selectedYear, selectedMonth, selectedUpaBial]);
 
   const handleTitheChange = useCallback(async (familyId: string, category: TitheCategory, value: number) => {
     if (!selectedYear || !selectedMonth || !selectedUpaBial || isDataEntryLocked) return;
@@ -652,8 +675,10 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
                     api.updateFamilyDetails(id, { ipSerialNo: s });
                     setFamilies(prev => prev.map(f => f.id === id ? { ...f, ipSerialNo: s } : f));
                 }}
+                onUpdatePhone={handleUpdateFamilyPhone}
                 onOpenTitheModal={handleOpenTitheModal}
                 onOpenTransferModal={async (f) => { const full = await api.fetchFamilyById(f.id); if (full) setFamilyToTransfer(full); }}
+                onOpenContactModal={setFamilyForContact}
                 onClearTithe={handleClearTithe}
                 onViewFamilyReport={f => {
                   setFamilyForReport({ ...f, year: selectedYear || currentYear, returnView: 'entry' });
@@ -738,13 +763,26 @@ export const App: React.FC<AppProps> = ({ user, onLogout }) => {
             />
         )}
         
+        {familyForContact && (
+            <FamilyContactModal
+                family={familyForContact}
+                onClose={() => setFamilyForContact(null)}
+                onSavePhone={isDataEntryLocked ? undefined : handleUpdateFamilyPhone}
+                isEditable={!isDataEntryLocked}
+                onViewFamilyReport={(f) => {
+                    setFamilyForReport({ ...f, year: selectedYear || currentYear, returnView: 'entry' });
+                    setView('familyReport');
+                }}
+            />
+        )}
+
         {isImportContributionsModalOpen && selectedYear && (
             <ImportContributionsModal
                 year={selectedYear}
                 upaBials={currentYearBials}
                 selectedBial={selectedUpaBial}
                 onClose={() => setIsImportContributionsModalOpen(false)}
-                onImport={api.importContributions}
+                onImport={handleImportContributions}
                 isYearLocked={isYearLocked}
                 lockedMonths={lockedMonths}
             />

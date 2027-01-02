@@ -2,10 +2,12 @@
 import React, { useRef } from 'react';
 import { read, utils, writeFile } from 'xlsx';
 import { isGarbledFamilyName } from '../utils/familySort.ts';
+import { normalizePhoneInput } from '../utils/phone.ts';
 
 interface FamilyImportData {
   name: string;
   ipSerialNo: number | null;
+  phone: string | null;
 }
 
 interface ImportFamiliesProps {
@@ -30,11 +32,11 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
 
   const downloadTemplate = () => {
     const templateData = [
-      ["S/N", "Family Name"],
-      [101, "Lalbiakliana"],
-      [102, "Zonunsanga"],
-      [103, "Rochungnunga"],
-      [104, "Laltanpuia"]
+      ["S/N", "Family Name", "Phone Number"],
+      [101, "Lalbiakliana", "9876543210"],
+      [102, "Zonunsanga", "9876543211"],
+      [103, "Rochungnunga", "9876543212"],
+      [104, "Laltanpuia", ""]
     ];
     const ws = utils.aoa_to_sheet(templateData);
     const wb = utils.book_new();
@@ -72,14 +74,36 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
         }
 
         const familiesToImport: FamilyImportData[] = [];
-        const firstRow = (jsonData[0] || []).map(h => String(h || '').toLowerCase());
+        const firstRow = (jsonData[0] || []).map(h => String(h || '').trim().toLowerCase());
         
         let nameColIndex = firstRow.findIndex(h => h.includes('name') || h.includes('chhungkua') || h.includes('hming'));
         let serialColIndex = firstRow.findIndex(h => h.includes('sl') || h.includes('s/n') || h.includes('serial'));
+        let phoneColIndex = firstRow.findIndex(h =>
+            h.includes('phone') ||
+            h.includes('mobile') ||
+            h.includes('contact') ||
+            h.includes('whatsapp') ||
+            h.includes('telephone') ||
+            h.includes('cell') ||
+            h === 'tel' ||
+            h.includes('tel ')
+        );
 
         if (nameColIndex === -1) nameColIndex = 0;
 
-        const looksLikeHeader = firstRow[0].includes('name') || firstRow[0].includes('hming') || firstRow[0].includes('chhungkua') || firstRow[0].includes('s/n') || firstRow[0].includes('serial');
+        const looksLikeHeader = firstRow.some(h =>
+            h.includes('name') ||
+            h.includes('hming') ||
+            h.includes('chhungkua') ||
+            h.includes('s/n') ||
+            h.includes('serial') ||
+            h.includes('sl') ||
+            h.includes('phone') ||
+            h.includes('mobile') ||
+            h.includes('contact') ||
+            h.includes('whatsapp') ||
+            h.includes('telephone')
+        );
         const startRow = looksLikeHeader ? 1 : 0;
 
         for (let i = startRow; i < jsonData.length; i++) {
@@ -92,7 +116,10 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
             const serialNoRaw = serialColIndex !== -1 ? row[serialColIndex] : null;
             const serialNo = (serialNoRaw !== null && !isNaN(parseInt(serialNoRaw, 10))) ? parseInt(serialNoRaw, 10) : null;
 
-            familiesToImport.push({ name, ipSerialNo: serialNo });
+            const phoneRaw = phoneColIndex !== -1 ? row[phoneColIndex] : null;
+            const phone = normalizePhoneInput(phoneRaw);
+
+            familiesToImport.push({ name, ipSerialNo: serialNo, phone });
         }
         
         if (familiesToImport.length > 0) {
@@ -116,7 +143,7 @@ export const ImportFamilies: React.FC<ImportFamiliesProps> = ({ onImport, isDisa
         type="button"
         onClick={downloadTemplate}
         className="flex items-center justify-center gap-2 bg-slate-800 text-white border border-slate-700 font-semibold px-4 py-3 rounded-lg hover:bg-slate-700 focus:outline-none transition-all text-sm shadow-sm"
-        title="Download Template (S/N & Name)"
+        title="Download Template (S/N, Name & Phone Number)"
       >
         <DownloadIcon className="w-4 h-4" />
         Template

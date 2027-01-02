@@ -6,6 +6,14 @@ import autoTable from 'jspdf-autotable';
 import * as api from '../api.ts';
 import type { YearlyFamilyTotal } from '../types.ts';
 import { LoadingSpinner } from './LoadingSpinner.tsx';
+import { FamilyContactModal } from './FamilyContactModal.tsx';
+import { formatPhoneDisplay } from '../utils/phone.ts';
+
+const PhoneSmallIcon: React.FC<{className?: string}> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+    </svg>
+);
 
 interface BialYearlyFamilyReportProps {
     year: number;
@@ -42,6 +50,13 @@ export const BialYearlyFamilyReport: React.FC<BialYearlyFamilyReportProps> = ({ 
     const [families, setFamilies] = useState<YearlyFamilyTotal[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [contactFamily, setContactFamily] = useState<YearlyFamilyTotal | null>(null);
+
+    const handleSavePhone = async (familyId: string, phone: string | null) => {
+        await api.updateFamilyDetails(familyId, { phone });
+        setFamilies(prev => prev.map(f => f.id === familyId ? { ...f, phone } : f));
+        setContactFamily(prev => (prev && prev.id === familyId ? { ...prev, phone } : prev));
+    };
 
     useEffect(() => {
         const fetchData = async () => {
@@ -227,18 +242,30 @@ export const BialYearlyFamilyReport: React.FC<BialYearlyFamilyReportProps> = ({ 
                                     <tr key={family.id} className="hover:bg-[#102442]">
                                         <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-300 tabular-nums">{family.ipSerialNo ?? <span className="text-slate-500 italic">N/A</span>}</td>
                                         <td className="px-2 py-3 sm:px-4 text-sm font-semibold text-white max-w-[12rem] sm:max-w-xs">
-                                            {onViewFamilyReport ? (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => onViewFamilyReport({ id: family.id, name: family.name })}
-                                                    className="block w-full truncate text-left font-semibold text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
-                                                    title={`View & export ${year} contributions for ${family.name}`}
-                                                >
-                                                    {family.name}
-                                                </button>
-                                            ) : (
-                                                <span className="block w-full truncate" title={family.name}>{family.name}</span>
-                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => setContactFamily(family)}
+                                                className="group/link flex flex-col w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                                                title={
+                                                    family.phone
+                                                        ? `Call or WhatsApp ${family.name} (${formatPhoneDisplay(family.phone)})`
+                                                        : `Add phone number or view options for ${family.name}`
+                                                }
+                                            >
+                                                <span className="inline-flex items-center gap-1.5 max-w-full">
+                                                    <span className="truncate font-semibold text-white group-hover/link:text-amber-400 group-hover/link:underline">
+                                                        {family.name}
+                                                    </span>
+                                                    {family.phone && (
+                                                        <PhoneSmallIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0 no-print" />
+                                                    )}
+                                                </span>
+                                                {family.phone && (
+                                                    <span className="text-xs text-slate-400 group-hover/link:text-slate-300 tabular-nums truncate no-print">
+                                                        {formatPhoneDisplay(family.phone)}
+                                                    </span>
+                                                )}
+                                            </button>
                                         </td>
                                         <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-200 text-right tabular-nums">{formatCurrency(family.tithe.pathianRam)}</td>
                                         <td className="px-2 py-3 sm:px-4 whitespace-nowrap text-sm text-slate-200 text-right tabular-nums">{formatCurrency(family.tithe.ramthar)}</td>
@@ -260,6 +287,14 @@ export const BialYearlyFamilyReport: React.FC<BialYearlyFamilyReportProps> = ({ 
                     </table>
                 )}
             </div>
+            {contactFamily && (
+                <FamilyContactModal
+                    family={contactFamily}
+                    onClose={() => setContactFamily(null)}
+                    onSavePhone={handleSavePhone}
+                    onViewFamilyReport={onViewFamilyReport}
+                />
+            )}
         </div>
     );
 };

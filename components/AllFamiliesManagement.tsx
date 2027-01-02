@@ -5,6 +5,14 @@ import { LoadingSpinner } from './LoadingSpinner.tsx';
 import { SearchBar } from './SearchBar.tsx';
 import { useDebounce } from '../hooks/useDebounce.ts';
 import { exportFamilyYearlyExcel, exportFamilyYearlyPdf } from '../utils/familyExport.ts';
+import { formatPhoneDisplay, normalizePhoneInput } from '../utils/phone.ts';
+import { FamilyContactModal } from './FamilyContactModal.tsx';
+
+const PhoneSmallIcon: React.FC<{className?: string}> = ({ className }) => (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="currentColor">
+        <path d="M6.62 10.79a15.053 15.053 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+    </svg>
+);
 
 // --- Icons ---
 const ReportIcon: React.FC<{className?: string}> = ({ className }) => (
@@ -90,6 +98,8 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editedName, setEditedName] = useState('');
     const [editedSerial, setEditedSerial] = useState('');
+    const [editedPhone, setEditedPhone] = useState('');
+    const [contactFamily, setContactFamily] = useState<Family | null>(null);
 
     const yearOptions = useMemo(() => {
         if (years && years.length > 0) return years;
@@ -121,7 +131,8 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
         if (!filterTerm) return families;
         return families.filter(family =>
             family.name.toLowerCase().includes(filterTerm) ||
-            family.ipSerialNo?.toString().includes(filterTerm)
+            family.ipSerialNo?.toString().includes(filterTerm) ||
+            family.phone?.toLowerCase().includes(filterTerm)
         );
     }, [families, debouncedSearchTerm]);
 
@@ -169,12 +180,20 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
         setEditingId(family.id);
         setEditedName(family.name);
         setEditedSerial(family.ipSerialNo?.toString() ?? '');
+        setEditedPhone(family.phone ?? '');
     };
 
     const handleCancelEdit = () => {
         setEditingId(null);
         setEditedName('');
         setEditedSerial('');
+        setEditedPhone('');
+    };
+
+    const handleSavePhoneFromModal = async (familyId: string, phone: string | null) => {
+        await api.updateFamilyDetails(familyId, { phone });
+        setFamilies(prev => prev.map(f => f.id === familyId ? { ...f, phone } : f));
+        setContactFamily(prev => (prev && prev.id === familyId ? { ...prev, phone } : prev));
     };
 
     const handleSaveEdit = async (familyId: string) => {
@@ -190,12 +209,20 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
             return;
         }
 
+        const trimmedPhone = editedPhone.trim();
+        const newPhone = trimmedPhone === '' ? null : normalizePhoneInput(trimmedPhone);
+        if (trimmedPhone !== '' && !newPhone) {
+            setError('Please enter a valid phone number.');
+            return;
+        }
+
         setIsLoading(true);
         setError(null);
         try {
             await api.updateFamilyDetails(familyId, {
                 name: trimmedName,
-                ipSerialNo: newSerial
+                ipSerialNo: newSerial,
+                phone: newPhone,
             });
             setEditingId(null);
             fetchData();
@@ -211,7 +238,7 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
                 <div>
                     <h2 className="text-2xl font-bold text-white">Manage All Families</h2>
-                    <p className="text-slate-300">Search families across all Upa Bials, or click any family name to view and export their yearly contributions.</p>
+                    <p className="text-slate-300">Search families across all Upa Bials. Click any family name to call or WhatsApp, or use the actions to view and export reports.</p>
                 </div>
                  <div className="flex flex-wrap gap-3">
                      <button
@@ -291,20 +318,47 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                                             </td>
                                             <td className="px-4 py-3 text-sm font-medium text-white max-w-[14rem] sm:max-w-xs md:max-w-sm">
                                                 {editingId === family.id ? (
-                                                    <input 
-                                                        type="text" 
-                                                        value={editedName} 
-                                                        onChange={(e) => setEditedName(e.target.value)}
-                                                        className="w-full max-w-xs bg-[#0e1f38] text-white border border-slate-600 rounded px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
-                                                    />
+                                                    <div className="flex flex-col gap-1.5">
+                                                        <input 
+                                                            type="text" 
+                                                            value={editedName} 
+                                                            onChange={(e) => setEditedName(e.target.value)}
+                                                            placeholder="Family name"
+                                                            className="w-full max-w-xs bg-[#0e1f38] text-white border border-slate-600 rounded px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none"
+                                                        />
+                                                        <input
+                                                            type="tel"
+                                                            inputMode="tel"
+                                                            value={editedPhone}
+                                                            onChange={(e) => setEditedPhone(e.target.value)}
+                                                            placeholder="Phone number"
+                                                            className="w-full max-w-xs bg-[#0e1f38] text-white placeholder-slate-400 border border-slate-600 rounded px-2 py-1 focus:ring-2 focus:ring-amber-500 outline-none text-xs"
+                                                        />
+                                                    </div>
                                                 ) : (
                                                     <button
                                                         type="button"
-                                                        onClick={() => handleViewFamilyReport(family.id, family.name)}
-                                                        className="block w-full truncate text-left font-semibold text-white hover:text-amber-400 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
-                                                        title={`View & export ${family.name}'s ${selectedReportYear} contributions`}
+                                                        onClick={() => setContactFamily(family)}
+                                                        className="group/link flex flex-col w-full text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded"
+                                                        title={
+                                                            family.phone
+                                                                ? `Call or WhatsApp ${family.name} (${formatPhoneDisplay(family.phone)})`
+                                                                : `Add phone number or view options for ${family.name}`
+                                                        }
                                                     >
-                                                        {family.name}
+                                                        <span className="inline-flex items-center gap-1.5 max-w-full">
+                                                            <span className="truncate font-semibold text-white group-hover/link:text-amber-400 group-hover/link:underline">
+                                                                {family.name}
+                                                            </span>
+                                                            {family.phone && (
+                                                                <PhoneSmallIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                                            )}
+                                                        </span>
+                                                        {family.phone && (
+                                                            <span className="text-xs text-slate-400 group-hover/link:text-slate-300 tabular-nums truncate">
+                                                                {formatPhoneDisplay(family.phone)}
+                                                            </span>
+                                                        )}
                                                     </button>
                                                 )}
                                             </td>
@@ -400,6 +454,14 @@ export const AllFamiliesManagement: React.FC<AllFamiliesManagementProps> = ({
                     </div>
                 )}
             </>}
+            {contactFamily && (
+                <FamilyContactModal
+                    family={contactFamily}
+                    onClose={() => setContactFamily(null)}
+                    onSavePhone={handleSavePhoneFromModal}
+                    onViewFamilyReport={(f) => handleViewFamilyReport(f.id, f.name)}
+                />
+            )}
         </div>
     );
 };

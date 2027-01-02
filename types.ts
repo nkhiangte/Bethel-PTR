@@ -10,6 +10,7 @@ export interface Family {
   name: string;
   ipSerialNo: number | null;
   currentBial: string | null; // The Upa Bial this family belongs to
+  phone?: string | null;
   yearTotal?: number;
 }
 

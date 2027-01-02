@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { read, utils } from 'xlsx';
 import type { Tithe } from '../types.ts';
 import { LoadingSpinner } from './LoadingSpinner.tsx';
+import { normalizePhoneInput } from '../utils/phone.ts';
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -12,6 +13,7 @@ const MONTHS = [
 interface ContributionImportData {
   name: string;
   ipSerialNo: number | null;
+  phone?: string | null;
   tithe: Tithe;
 }
 
@@ -100,12 +102,22 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                 const nameIndex = headers.indexOf('chhungkua');
                 let serialIndex = headers.indexOf('sl.no');
                 if (serialIndex === -1) serialIndex = headers.indexOf('s/n');
+                const phoneIndex = headers.findIndex(h =>
+                    h.includes('phone') ||
+                    h.includes('mobile') ||
+                    h.includes('contact') ||
+                    h.includes('whatsapp') ||
+                    h.includes('telephone') ||
+                    h.includes('cell') ||
+                    h === 'tel' ||
+                    h.includes('tel ')
+                );
                 const ptrIndex = headers.indexOf('pathian ram');
                 const rtIndex = headers.indexOf('ramthar');
                 const tchIndex = headers.indexOf('tualchhung');
 
                 if (nameIndex === -1 || ptrIndex === -1 || rtIndex === -1 || tchIndex === -1) {
-                    throw new Error("Invalid file format. Required columns are missing. Please include: 'Chhungkua', 'Pathian Ram', 'Ramthar', and 'Tualchhung'. 'Sl.No' or 'S/N' is optional.");
+                    throw new Error("Invalid file format. Required columns are missing. Please include: 'Chhungkua', 'Pathian Ram', 'Ramthar', and 'Tualchhung'. 'Sl.No'/'S/N' and 'Phone Number' are optional.");
                 }
 
                 const importedData: ContributionImportData[] = [];
@@ -118,6 +130,7 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                     importedData.push({
                         name: name,
                         ipSerialNo: serialIndex > -1 ? (parseInt(row[serialIndex], 10) || null) : null,
+                        phone: phoneIndex > -1 ? normalizePhoneInput(row[phoneIndex]) : null,
                         tithe: {
                             pathianRam: parseFloat(row[ptrIndex]) || 0,
                             ramthar: parseFloat(row[rtIndex]) || 0,
@@ -239,7 +252,7 @@ export const ImportContributionsModal: React.FC<ImportContributionsModalProps> =
                             <ul className="list-disc list-inside mt-1">
                                 <li>The first row must be a header row.</li>
                                 <li>Required columns: <strong>Chhungkua</strong>, <strong>Pathian Ram</strong>, <strong>Ramthar</strong>, <strong>Tualchhung</strong>.</li>
-                                <li>Optional column: <strong>Sl.No</strong> (for more accurate matching). `S/N` is also accepted. Place this in the first column for best results.</li>
+                                <li>Optional columns: <strong>Sl.No</strong> (or <strong>S/N</strong>) and <strong>Phone Number</strong> (for Call / WhatsApp links).</li>
                                 <li>Families not found in the database will be <strong>created automatically</strong>.</li>
                             </ul>
                         </div>
